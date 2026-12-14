@@ -1,31 +1,40 @@
 # Classic City
 
-Port a Unity (Android) del simulador de ciudades Micropolis (GPL‑3), la versión libre del SimCity original de
-1989 de Will Wright. Dos skins: la original y la de la casa (juguete de arcilla).
+**English** · [Español](README.es.md)
 
-- Diseño del port y estado: [docs/PORT_DESIGN.md](docs/PORT_DESIGN.md)
-- Reglas de traducción C++ → C#: [docs/PORTING_CONVENTIONS.md](docs/PORTING_CONVENTIONS.md)
+A Unity (Android) port of Micropolis (GPL-3), the free version of Will Wright's original 1989 city simulator.
+Two looks: the original one and a clay-toy one.
 
-| Clásica | De la casa |
+The game speaks English and Spanish. It starts in the phone's language; change it from **Menu → Idioma · Language**.
+
+- Port design and status (in Spanish): [docs/PORT_DESIGN.md](docs/PORT_DESIGN.md)
+- C++ → C# translation rules (in Spanish): [docs/PORTING_CONVENTIONS.md](docs/PORTING_CONVENTIONS.md)
+
+| Classic | Toy |
 |---|---|
-| ![Clásica](docs/images/classic-tokyo.png) | ![Juguete](docs/images/toy-tokyo.png) |
-| ![Mapa de contaminación](docs/images/classic-overlay-pollution.png) | ![Gráficos](docs/images/toy-graphs.png) |
+| ![Classic](docs/images/classic-tokyo.png) | ![Toy](docs/images/toy-tokyo.png) |
+| ![Pollution map](docs/images/classic-overlay-pollution.png) | ![In English](docs/images/toy-english.png) |
 
-## Cómo se trabaja
+## Working on it
 
-- Abrir `unity/` con Unity 6000.5.6f1. Si es la primera vez: menú **Classic City → Configurar proyecto**.
-- Escena `Assets/Scenes/Game.unity`. Arranca con el aspecto de la casa ("Juguete"); se cambia desde **Menú → Cambiar aspecto** y la elección queda guardada.
-- Golden tests del motor (sin Unity): `dotnet run --project tools/GoldenRunner` (regenerar los datos:
-  `node tools/golden/gen.mjs`, ver `tools/golden/README.md`).
-- Pruebas de juego y capturas: Test Runner → PlayMode (las capturas quedan en `docs/images`).
-- APK de prueba: `Unity.exe -batchmode -quit -projectPath unity -buildTarget Android -executeMethod ClassicCity.EditorTools.BuildScript.BuildAndroidDev`
-  → `Builds/Android/ClassicCity-dev.apk`. Ese APK de prueba trae ayudas para medir sin tocar el teléfono
-  (no se guarda nada mientras tanto): `adb shell am start -n com.loscocos.classiccity/com.unity3d.player.UnityPlayerGameActivity -e city haight -e zoom 7 -e speed 3`
-  y `adb logcat -s Unity` muestra los cuadros por segundo cada 10 s.
-- El kit de la casa está copiado en `unity/Packages/com.loscocos.juguetes` (MIT) para que el código fuente
-  publicado esté completo; se actualiza copiando una versión nueva del repo `juguetes`.
-- Código de referencia (solo lectura, no se compila): `reference/MicropolisCore` (motor C++ actual, commit
-  `24fa21f`) y `reference/micropolis` (C original e históricos, commit `c98f6b0`).
+- Open `unity/` with Unity 6000.5.6f1. The first time, run **Classic City → Configurar proyecto** from the menu.
+- Scene `Assets/Scenes/Game.unity`. It starts with the toy look; switch it from **Menu → Change look** (the choice is kept).
+- Languages: texts are written in Spanish in the code (it is the lookup key) and translations live in
+  `unity/Assets/Scripts/Game/LocTables.cs`. To add a language, add it to `Language` and add a table with the
+  same keys. The PlayMode test `EverythingIsTranslated` walks every screen in English and fails on any untranslated text.
+- Engine golden tests (no Unity needed): `dotnet run --project tools/GoldenRunner` (to regenerate the data:
+  `node tools/golden/gen.mjs`, see `tools/golden/README.md`).
+- Gameplay tests and screenshots: Test Runner → PlayMode (screenshots are written to `docs/images`).
+- Test APK: `Unity.exe -batchmode -quit -projectPath unity -buildTarget Android -executeMethod ClassicCity.EditorTools.BuildScript.BuildAndroidDev`
+  → `Builds/Android/ClassicCity-dev.apk`. That build has helpers for measuring without touching the phone
+  (nothing is saved meanwhile): `adb shell am start -n com.loscocos.classiccity/com.unity3d.player.UnityPlayerGameActivity -e city haight -e zoom 7 -e speed 3`,
+  and `adb logcat -s Unity` prints frames per second every 10 s.
+- The toy UI kit is vendored in `unity/Packages/com.loscocos.juguetes` (MIT) so the published source is complete.
+- Reference code (read-only, not compiled): `reference/MicropolisCore` (current C++ engine, commit `24fa21f`)
+  and `reference/micropolis` (original C and history, commit `c98f6b0`).
 
-Micropolis es marca registrada de Micropolis Corporation (Micropolis GmbH) y se menciona por cortesía de su dueño.
-Este proyecto no tiene relación con Electronic Arts ni usa la marca SimCity.
+## License
+
+GPL-3 (see `LICENSE`, including the additional terms from the Micropolis release). Micropolis is a registered
+trademark of Micropolis Corporation (Micropolis GmbH) and is mentioned courtesy of its owner. This project is not
+affiliated with Electronic Arts and does not use the SimCity trademark.

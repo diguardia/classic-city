@@ -45,6 +45,7 @@ namespace ClassicCity.Tests
             Debug.Log("[Smoke] load scenario");
             host.LoadScenario(Scenario.SC_DULLSVILLE, "Dullsville");
             Debug.Log("[Smoke] scenario loaded");
+            host.Sim.setEnableDisasters(false); // a random flood keeps spreading on reload and muddies the comparison
             int startTime = host.Sim.cityTime;
             host.SetSpeed(4);
             for (int i = 0; i < 90; i++) yield return null;
@@ -76,7 +77,9 @@ namespace ClassicCity.Tests
                     bool road = tile >= Micropolis.ROADBASE && tile <= Micropolis.LASTROAD;
                     // Loading runs the original's initial map scan, which can grow or shrink zones: compare the rest.
                     bool zone = tile >= Micropolis.RESBASE;
-                    if (road || zone || (a & Micropolis.ANIMBIT) != 0) continue;
+                    int after = host.Sim.map[x, y] & Micropolis.LOMASK;
+                    bool flood = (tile >= Micropolis.FLOOD && tile <= Micropolis.LASTFLOOD) || (after >= Micropolis.FLOOD && after <= Micropolis.LASTFLOOD);
+                    if (road || zone || flood || (a & Micropolis.ANIMBIT) != 0) continue;
                     if (tile != (host.Sim.map[x, y] & Micropolis.LOMASK))
                     {
                         differ++;
@@ -214,6 +217,65 @@ namespace ClassicCity.Tests
             Assert.IsTrue(won || lost, "the scenario should reach its verdict within 40 years");
             yield return null;
             shell.UseSkin("Clásico");
+        }
+
+        /// <summary>
+        /// Every screen of both skins in English: menus, windows, maps, graphs, every engine message, tool and
+        /// level. Any text shown without an English translation fails the test (and is listed in the log).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EverythingIsTranslated()
+        {
+            yield return LoadGame();
+            var host = shell.Host;
+            Loc.Missing.Clear();
+            Loc.SetForSession(Language.English);
+            try
+            {
+                foreach (var skinName in new[] { "Clásico", "Juguete" })
+                {
+                    shell.UseSkin(skinName);
+                    yield return null;
+                    yield return null;
+                    var hud = Object.FindAnyObjectByType<ClassicCity.Skins.CityHud>();
+                    hud.ShowMenu(); yield return null;
+                    hud.ShowNewCity(); yield return null;
+                    hud.ShowScenarios(); yield return null;
+                    hud.ShowBundledCities(); yield return null;
+                    hud.ShowAbout(); yield return null;
+                    hud.ShowBudget(); yield return null;
+                    hud.ShowEvaluation(); yield return null;
+                    hud.ShowGraphs(); yield return null;
+                    hud.ShowOverlays(); yield return null;
+                    hud.OnZoneStatus(new SimEvents.ZoneStatus { tileCategory = 11, populationDensity = 2, landValue = 6, crimeRate = 10, pollution = 14, growthRate = 18 });
+                    yield return null;
+                    hud.OnWon(); yield return null;
+                    hud.OnLost(); yield return null;
+                    hud.CloseModal();
+                    foreach (var k in MapOverlays.All) { host.SetOverlay(k); yield return null; }
+                    host.SetOverlay(OverlayKind.None);
+                    foreach (var t in ToolCatalog.All) { shell.Input.SelectTool(t); yield return null; }
+                    shell.Input.SelectTool(null);
+                    if (skinName == "Juguete") yield return Capture("toy-english.png");
+                }
+                for (int i = 0; i < 70; i++) Texts.Message(i);
+                for (int i = 0; i < 32; i++) Texts.TileCategory(i);
+                for (int i = 0; i < 22; i++) Texts.Level(i);
+                for (int i = 0; i < 12; i++) Texts.Month(i);
+                for (int i = 0; i < 6; i++) Texts.CityClass(i);
+                for (int i = -1; i < 8; i++) Texts.Problem(i);
+                foreach (var t in ToolCatalog.All) Loc.T(t.label);
+                foreach (var n in new[] { "Clásico", "Juguete", "Mi ciudad", "Nueva ciudad", "Nueva" }) Loc.T(n);
+
+                if (Loc.Missing.Count > 0)
+                    Debug.Log("[Smoke] missing English: \n" + string.Join("\n", Loc.Missing));
+                Assert.AreEqual(0, Loc.Missing.Count, "texts without an English translation: " + string.Join(" | ", Loc.Missing));
+            }
+            finally
+            {
+                Loc.SetForSession(Language.Spanish);
+                shell.UseSkin("Clásico");
+            }
         }
 
         /// <summary>A coal plant, a road grid and some zones on the first clear patch found.</summary>

@@ -89,7 +89,7 @@ namespace ClassicCity.Skins.Classic
             var colors = btn.colors;
             colors.pressedColor = new Color(0.55f, 0.55f, 0.55f);
             btn.colors = colors;
-            if (!string.IsNullOrEmpty(text)) Label(FaceOf(rt), text, fontSize, TextAnchor.MiddleCenter);
+            if (text != null) Label(FaceOf(rt), text, fontSize, TextAnchor.MiddleCenter); // null: icon button, no label
             btn.onClick.AddListener(() => onClick());
             return btn;
         }

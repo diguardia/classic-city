@@ -46,7 +46,7 @@ namespace ClassicCity.Skins
         protected abstract RectTransform ModalFrame(RectTransform dim, string title, float width, float height);
         /// <summary>Color of a value field (budget rows).</summary>
         protected virtual Color FieldColor => new Color32(0xE8, 0xE8, 0xE8, 0xFF);
-        protected virtual string PopulationText(int pop) => Texts.Thousands(pop) + " hab.";
+        protected virtual string PopulationText(int pop) => Loc.F("{0} hab.", Texts.Thousands(pop));
         /// <summary>Names of the six histories (residential, commercial, industrial, money, crime, pollution).</summary>
         protected virtual string[] SeriesNames => new[] { "Residencial", "Comercial", "Industrial", "Plata", "Delito", "Contaminación" };
         protected virtual Color32[] SeriesColors => new Color32[]
@@ -128,7 +128,7 @@ namespace ClassicCity.Skins
         void OnCityReset()
         {
             // The engine stores a "clean" name with underscores for spaces (it was a file name too).
-            cityText.text = string.IsNullOrEmpty(Sim.cityName) ? host.CityLabel : Sim.cityName.Replace('_', ' ');
+            cityText.text = CityDisplayName(string.IsNullOrEmpty(Sim.cityName) ? host.CityLabel : Sim.cityName.Replace('_', ' '));
             OnDate(Sim.cityYear, Sim.cityMonth);
             OnFunds(Sim.totalFunds);
             input.CenterOn(Micropolis.WORLD_W / 2, Micropolis.WORLD_H / 2);
@@ -136,7 +136,7 @@ namespace ClassicCity.Skins
 
         void OnDate(int year, int month)
         {
-            dateText.text = Texts.Months[Mathf.Clamp(month, 0, 11)] + " " + year;
+            dateText.text = Texts.Month(month) + " " + year;
         }
 
         void OnFunds(int funds) => fundsText.text = Texts.Money(funds);
@@ -188,7 +188,7 @@ namespace ClassicCity.Skins
             foreach (var (info, button) in toolButtons) SetSelected(button, info == tool);
             if (tool != null)
             {
-                messageText.text = tool.label + (tool.cost > 0 ? "  " + Texts.Money(tool.cost) : "");
+                messageText.text = Loc.T(tool.label) + (tool.cost > 0 ? "  " + Texts.Money(tool.cost) : "");
                 messageTime = Time.unscaledTime;
             }
         }
@@ -237,9 +237,9 @@ namespace ClassicCity.Skins
 
         // Menu ---------------------------------------------------------------
 
-        protected void ShowMenu()
+        public void ShowMenu()
         {
-            var body = OpenModal("Classic City", 900, 1000);
+            var body = OpenModal("Classic City", 900, 1060);
             Button(body, "Seguir jugando", CloseModal).Height(96);
             var info = HRow(body, 96);
             Button(info.transform, "Gráficos", ShowGraphs);
@@ -253,8 +253,12 @@ namespace ClassicCity.Skins
             Toggle(row, "Presupuesto automático", () => Sim.autoBudget, v => Sim.setAutoBudget(v));
             var row2 = HRow(body, 96);
             Toggle(row2, "Sonido", () => shell.Sounds == null || shell.Sounds.enabledSound, v => { if (shell.Sounds != null) shell.Sounds.enabledSound = v; });
-            Button(row2.transform, "Cambiar aspecto: " + shell.NextSkinName, () => { CloseModal(); shell.NextSkin(); }, 26);
-            Button(body, "Acerca de", ShowAbout).Height(96);
+            SetText(Button(row2.transform, "", () => { CloseModal(); shell.NextSkin(); }, 26),
+                Loc.F("Cambiar aspecto: {0}", Loc.T(shell.NextSkinName)));
+            var row3 = HRow(body, 96);
+            // Always in both languages, so anyone can find it.
+            SetText(Button(row3.transform, "", NextLanguage, 26), "Idioma · Language: " + Loc.NativeName(Loc.Current));
+            Button(row3.transform, "Acerca de", ShowAbout, 26);
         }
 
         void Toggle(HorizontalLayoutGroup row, string label, Func<bool> get, Action<bool> set)
@@ -263,9 +267,22 @@ namespace ClassicCity.Skins
             b = Button(row.transform, "", () =>
             {
                 set(!get());
-                b.GetComponentInChildren<Text>().text = label + ": " + (get() ? "Sí" : "No");
+                SetText(b, Loc.F("{0}: {1}", Loc.T(label), Loc.T(get() ? "Sí" : "No")));
             }, 26);
-            b.GetComponentInChildren<Text>().text = label + ": " + (get() ? "Sí" : "No");
+            SetText(b, Loc.F("{0}: {1}", Loc.T(label), Loc.T(get() ? "Sí" : "No")));
+        }
+
+        /// <summary>The game's default names follow the language; names the player or a scenario chose stay as they are.</summary>
+        static string CityDisplayName(string name) => name == "Nueva ciudad" || name == "Mi ciudad" ? Loc.T(name) : name;
+
+        /// <summary>Puts already-translated text on a button (widgets translate what they are created with).</summary>
+        protected static void SetText(Button b, string text) => b.GetComponentInChildren<Text>().text = text;
+
+        void NextLanguage()
+        {
+            CloseModal();
+            int i = Array.IndexOf(Loc.All, Loc.Current);
+            Loc.Set(Loc.All[(i + 1) % Loc.All.Length]); // the shell rebuilds the skin in the new language
         }
 
         void OnMessageText(string s)
@@ -274,19 +291,19 @@ namespace ClassicCity.Skins
             messageTime = Time.unscaledTime;
         }
 
-        void ShowNewCity()
+        public void ShowNewCity()
         {
             var body = OpenModal("Ciudad nueva", 800, 560);
             Label(body, "Elegí la dificultad. El terreno se genera al azar.", 28).Height(80);
-            Button(body, "Fácil ($20.000)", () => NewCity(GameLevel.LEVEL_EASY)).Height(96);
-            Button(body, "Normal ($10.000)", () => NewCity(GameLevel.LEVEL_MEDIUM)).Height(96);
-            Button(body, "Difícil ($5.000)", () => NewCity(GameLevel.LEVEL_HARD)).Height(96);
+            SetText(Button(body, "", () => NewCity(GameLevel.LEVEL_EASY)).Height(96), Loc.F("Fácil ({0})", Texts.Money(20000)));
+            SetText(Button(body, "", () => NewCity(GameLevel.LEVEL_MEDIUM)).Height(96), Loc.F("Normal ({0})", Texts.Money(10000)));
+            SetText(Button(body, "", () => NewCity(GameLevel.LEVEL_HARD)).Height(96), Loc.F("Difícil ({0})", Texts.Money(5000)));
         }
 
         void NewCity(GameLevel level)
         {
             CloseModal();
-            host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), level, "Nueva ciudad");
+            host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), level, Loc.T("Nueva ciudad"));
             OnMessage(Micropolis.MESSAGE_STARTED_NEW_CITY, -1, -1, false, false);
         }
 
@@ -297,7 +314,7 @@ namespace ClassicCity.Skins
             (Scenario.SC_DETROIT, "Detroit 1972"), (Scenario.SC_BOSTON, "Boston 2010"), (Scenario.SC_RIO, "Río de Janeiro 2047"),
         };
 
-        void ShowScenarios()
+        public void ShowScenarios()
         {
             var body = OpenModal("Escenarios", 900, 1000);
             foreach (var (id, name) in scenarios)
@@ -306,7 +323,7 @@ namespace ClassicCity.Skins
                 Button(body, name, () =>
                 {
                     CloseModal();
-                    host.LoadScenario(sid, name);
+                    host.LoadScenario(sid, Loc.T(name));
                     OnMessage(Micropolis.MESSAGE_SCENARIO_DULLSVILLE + (int)sid - 1, -1, -1, false, false);
                 }).Height(96);
             }
@@ -318,7 +335,7 @@ namespace ClassicCity.Skins
             "freds", "radial", "linecity", "senri", "southpac", "wetcity", "bruce", "ndulls",
         };
 
-        void ShowBundledCities()
+        public void ShowBundledCities()
         {
             var body = OpenModal("Ciudades de ejemplo", 900, 1000);
             var grid = Rect("Grid", body).Height(800);
@@ -335,18 +352,19 @@ namespace ClassicCity.Skins
             }
         }
 
-        void ShowAbout()
+        public void ShowAbout()
         {
             var body = OpenModal("Acerca de", 1100, 760);
-            Label(body,
+            Label(body, AboutText, 26, TextAnchor.UpperLeft).Height(520);
+            Button(body, "Cerrar", CloseModal).Height(96);
+        }
+
+        const string AboutText =
                 "Classic City, de Los Cocos.\n\n" +
                 "Basado en Micropolis, la versión libre (GPL-3) de SimCity, el juego de 1989 de Will Wright (Maxis). " +
                 "Código original © 1989-2007 Electronic Arts; versión modificada, sin relación con Electronic Arts. " +
                 "Micropolis es marca registrada de Micropolis Corporation (Micropolis GmbH) y se menciona por cortesía.\n\n" +
-                "Este juego es software libre bajo la licencia GPL-3: podés pedir y modificar su código fuente.",
-                26, TextAnchor.UpperLeft).Height(520);
-            Button(body, "Cerrar", CloseModal).Height(96);
-        }
+                "Este juego es software libre bajo la licencia GPL-3: podés pedir y modificar su código fuente.";
 
         // Budget ---------------------------------------------------------------
 
@@ -367,7 +385,7 @@ namespace ClassicCity.Skins
             ShowBudget();
         }
 
-        protected void ShowBudget()
+        public void ShowBudget()
         {
             RecomputeBudget();
             var body = OpenModal("Presupuesto anual", 1100, 820);
@@ -377,12 +395,12 @@ namespace ClassicCity.Skins
             {
                 RecomputeBudget();
                 Sim.updateFundEffects();
-                tax.text = $"Impuestos: {Sim.cityTax}%   (recaudación: {Texts.Money(Sim.taxFund)})";
-                roads.text = $"Calles: {Mathf.RoundToInt(Sim.roadPercent * 100)}%  {Texts.Money(Sim.roadValue)} de {Texts.Money(Sim.roadFund)}";
-                fire.text = $"Bomberos: {Mathf.RoundToInt(Sim.firePercent * 100)}%  {Texts.Money(Sim.fireValue)} de {Texts.Money(Sim.fireFund)}";
-                police.text = $"Policía: {Mathf.RoundToInt(Sim.policePercent * 100)}%  {Texts.Money(Sim.policeValue)} de {Texts.Money(Sim.policeFund)}";
+                tax.text = Loc.F("Impuestos: {0}%   (recaudación: {1})", Sim.cityTax, Texts.Money(Sim.taxFund));
+                roads.text = Loc.F("Calles: {0}%  {1} de {2}", Mathf.RoundToInt(Sim.roadPercent * 100), Texts.Money(Sim.roadValue), Texts.Money(Sim.roadFund));
+                fire.text = Loc.F("Bomberos: {0}%  {1} de {2}", Mathf.RoundToInt(Sim.firePercent * 100), Texts.Money(Sim.fireValue), Texts.Money(Sim.fireFund));
+                police.text = Loc.F("Policía: {0}%  {1} de {2}", Mathf.RoundToInt(Sim.policePercent * 100), Texts.Money(Sim.policeValue), Texts.Money(Sim.policeFund));
                 int expenses = Sim.roadValue + Sim.fireValue + Sim.policeValue;
-                summary.text = $"Fondos: {Texts.Money(Sim.totalFunds)}\nIngresos {Texts.Money(Sim.taxFund)} − gastos {Texts.Money(expenses)} = {Texts.Money(Sim.taxFund - expenses)}";
+                summary.text = Loc.F("Fondos: {0}\nIngresos {1} − gastos {2} = {3}", Texts.Money(Sim.totalFunds), Texts.Money(Sim.taxFund), Texts.Money(expenses), Texts.Money(Sim.taxFund - expenses));
             }
             tax = AdjustRow(body, () => Sim.setCityTax((short)Mathf.Clamp(Sim.cityTax - 1, 0, 20)),
                 () => Sim.setCityTax((short)Mathf.Clamp(Sim.cityTax + 1, 0, 20)), Refresh);
@@ -407,25 +425,20 @@ namespace ClassicCity.Skins
 
         // Evaluation ------------------------------------------------------------
 
-        protected void ShowEvaluation()
+        public void ShowEvaluation()
         {
             Sim.cityEvaluation();
             var body = OpenModal("Evaluación de la ciudad", 1100, 900);
-            int cls = Mathf.Clamp((int)Sim.cityClass, 0, Texts.CityClasses.Length - 1);
-            Label(body,
-                $"¿La intendencia está haciendo un buen trabajo?  Sí: {Sim.cityYes}%   No: {100 - Sim.cityYes}%\n\n" +
-                $"Puntaje: {Sim.cityScore}  ({(Sim.cityScoreDelta >= 0 ? "+" : "")}{Sim.cityScoreDelta})\n" +
-                $"Habitantes: {Texts.Thousands(Sim.cityPop)}  ({(Sim.cityPopDelta >= 0 ? "+" : "")}{Texts.Thousands(Sim.cityPopDelta)})\n" +
-                $"Valor de la ciudad: {Texts.Money(Sim.cityAssessedValue)}\n" +
-                $"Categoría: {Texts.CityClasses[cls]}",
-                28, TextAnchor.UpperLeft).Height(330);
+            string Signed(int v) => (v >= 0 ? "+" : "-") + Texts.Thousands(Mathf.Abs(v));
+            Label(body, "", 28, TextAnchor.UpperLeft).Height(330).text = Loc.F(EvaluationText,
+                Sim.cityYes, 100 - Sim.cityYes, Sim.cityScore, Signed(Sim.cityScoreDelta),
+                Texts.Thousands(Sim.cityPop), Signed(Sim.cityPopDelta), Texts.Money(Sim.cityAssessedValue), Texts.CityClass((int)Sim.cityClass));
             Label(body, "Los problemas más votados:", 28, TextAnchor.MiddleLeft, FontStyle.Bold).Height(60);
             for (int i = 0; i < Sim.problemOrder.Length; i++)
             {
                 int p = Sim.problemOrder[i];
                 if (Sim.problemVotes == null || p < 0 || p >= Sim.problemVotes.Length || Sim.problemVotes[p] == 0) continue;
-                string name = p < Texts.Problems.Length ? Texts.Problems[p] : "Otro";
-                Label(body, $"   {name}: {Sim.problemVotes[p]}%", 28).Height(50);
+                Label(body, "", 28).Height(50).text = $"   {Texts.Problem(p)}: {Sim.problemVotes[p]}%";
             }
             var row = HRow(body, 96);
             Button(row.transform, "Ver gráficos", ShowGraphs);
@@ -447,7 +460,7 @@ namespace ClassicCity.Skins
             img.texture = graphTex;
             img.Height(520);
 
-            var names = SeriesNames;
+            var names = Array.ConvertAll(SeriesNames, Loc.T);
             var colors = SeriesColors;
             void Redraw() => HistoryChart.Draw(Sim, graphScale, seriesVisible, graphTex, ChartBackground, ChartGrid, colors);
 
@@ -462,7 +475,7 @@ namespace ClassicCity.Skins
                     b = Button(row.transform, "", () =>
                     {
                         seriesVisible[t] = !seriesVisible[t];
-                        b.GetComponentInChildren<Text>().text = Caption();
+                        SetText(b, Caption());
                         Redraw();
                     }, 28);
                     var label = b.GetComponentInChildren<Text>();
@@ -472,13 +485,14 @@ namespace ClassicCity.Skins
             }
             var bottom = HRow(body, 96);
             Button period = null;
-            string PeriodText() => graphScale == Micropolis.HISTORY_SCALE_SHORT ? "Últimos 10 años" : "Últimos 120 años";
-            period = Button(bottom.transform, PeriodText(), () =>
+            string PeriodText() => Loc.T(graphScale == Micropolis.HISTORY_SCALE_SHORT ? "Últimos 10 años" : "Últimos 120 años");
+            period = Button(bottom.transform, "", () =>
             {
                 graphScale = graphScale == Micropolis.HISTORY_SCALE_SHORT ? Micropolis.HISTORY_SCALE_LONG : Micropolis.HISTORY_SCALE_SHORT;
-                period.GetComponentInChildren<Text>().text = PeriodText();
+                SetText(period, PeriodText());
                 Redraw();
             });
+            SetText(period, PeriodText());
             Button(bottom.transform, "Cerrar", CloseModal);
             Redraw();
         }
@@ -498,7 +512,8 @@ namespace ClassicCity.Skins
                 for (int k = i; k < Mathf.Min(i + 3, kinds.Length); k++)
                 {
                     var kind = kinds[k];
-                    var b = Button(row.transform, MapOverlays.Name(kind), () => { host.SetOverlay(kind); CloseModal(); }, 28);
+                    var b = Button(row.transform, "", () => { host.SetOverlay(kind); CloseModal(); }, 28);
+                    SetText(b, MapOverlays.Name(kind));
                     if (host.Overlay == kind) SetSelected(b, true);
                 }
             }
@@ -531,38 +546,38 @@ namespace ClassicCity.Skins
                 Button(face, "Quitar", () => host.SetOverlay(OverlayKind.None), 26).Width(150);
             }
             overlayChip.gameObject.SetActive(true);
-            overlayChipText.text = "Mapa: " + MapOverlays.Name(kind) + "   ·   " + MapOverlays.Legend(kind);
+            overlayChipText.text = Loc.F("Mapa: {0}   ·   {1}", MapOverlays.Name(kind), MapOverlays.Legend(kind));
         }
+
+        const string EvaluationText =
+            "¿La intendencia está haciendo un buen trabajo?  Sí: {0}%   No: {1}%\n\n" +
+            "Puntaje: {2}  ({3})\nHabitantes: {4}  ({5})\nValor de la ciudad: {6}\nCategoría: {7}";
 
         // Query -----------------------------------------------------------------
 
-        void OnZoneStatus(SimEvents.ZoneStatus z)
+        public void OnZoneStatus(SimEvents.ZoneStatus z)
         {
             var body = OpenModal("Consulta", 760, 620);
-            Label(body,
-                $"{Texts.TileCategory(z.tileCategory)}\n\n" +
-                $"Densidad: {Texts.Level(z.populationDensity)}\n" +
-                $"Valor del suelo: {Texts.Level(z.landValue)}\n" +
-                $"Delito: {Texts.Level(z.crimeRate)}\n" +
-                $"Contaminación: {Texts.Level(z.pollution)}\n" +
-                $"Crecimiento: {Texts.Level(z.growthRate)}",
-                30, TextAnchor.UpperLeft).Height(380);
+            Label(body, "", 30, TextAnchor.UpperLeft).Height(380).text = Loc.F(
+                "{0}\n\nDensidad: {1}\nValor del suelo: {2}\nDelito: {3}\nContaminación: {4}\nCrecimiento: {5}",
+                Texts.TileCategory(z.tileCategory), Texts.Level(z.populationDensity), Texts.Level(z.landValue),
+                Texts.Level(z.crimeRate), Texts.Level(z.pollution), Texts.Level(z.growthRate));
             Button(body, "Cerrar", CloseModal).Height(96);
         }
 
         // Win / lose -----------------------------------------------------------
 
-        void OnWon()
+        public void OnWon()
         {
             var body = OpenModal("¡Ganaste!", 800, 400);
-            Label(body, Texts.Message(Micropolis.MESSAGE_SCENARIO_WON) + " Podés seguir jugando con esta ciudad.", 30).Height(160);
+            Label(body, "", 30).Height(160).text = Texts.Message(Micropolis.MESSAGE_SCENARIO_WON) + " " + Loc.T("Podés seguir jugando con esta ciudad.");
             Button(body, "Seguir", CloseModal).Height(96);
         }
 
-        void OnLost()
+        public void OnLost()
         {
             var body = OpenModal("Fin del escenario", 800, 400);
-            Label(body, Texts.Message(Micropolis.MESSAGE_SCENARIO_LOST) + " Probá de nuevo desde el menú.", 30).Height(160);
+            Label(body, "", 30).Height(160).text = Texts.Message(Micropolis.MESSAGE_SCENARIO_LOST) + " " + Loc.T("Probá de nuevo desde el menú.");
             Button(body, "Cerrar", CloseModal).Height(96);
         }
     }

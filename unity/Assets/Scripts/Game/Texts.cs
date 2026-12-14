@@ -69,7 +69,7 @@ namespace ClassicCity.Game
         };
 
         public static string Message(int index) =>
-            index > 0 && index < messages.Length ? messages[index] : "";
+            index > 0 && index < messages.Length ? Loc.T(messages[index]) : "";
 
         static readonly string[] tileCategories =
         {
@@ -80,7 +80,7 @@ namespace ClassicCity.Game
         };
 
         public static string TileCategory(int index) =>
-            index > 0 && index < tileCategories.Length ? tileCategories[index] : "Terreno libre";
+            Loc.T(index > 0 && index < tileCategories.Length ? tileCategories[index] : "Terreno libre");
 
         // stri.202: 1-4 density, 5-8 land value, 9-12 crime, 13-16 pollution, 17-20 growth.
         static readonly string[] levels =
@@ -90,9 +90,11 @@ namespace ClassicCity.Game
             "En baja", "Estable", "Crece lento", "Crece rápido",
         };
 
-        public static string Level(int index) => index > 0 && index < levels.Length ? levels[index] : "";
+        public static string Level(int index) => index > 0 && index < levels.Length ? Loc.T(levels[index]) : "";
 
-        public static readonly string[] Months =
+        public static string Month(int m) => Loc.T(months[UnityEngine.Mathf.Clamp(m, 0, 11)]);
+
+        static readonly string[] months =
             { "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic" };
 
         public static string Money(long v)
@@ -100,22 +102,26 @@ namespace ClassicCity.Game
             return (v < 0 ? "-$" : "$") + Thousands(System.Math.Abs(v));
         }
 
-        /// <summary>1234567 → "1.234.567" without depending on device cultures.</summary>
+        /// <summary>1234567 → "1.234.567" (Spanish) or "1,234,567" (English), without depending on device cultures.</summary>
         public static string Thousands(long v)
         {
             string digits = v.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < digits.Length; i++)
             {
-                if (i > 0 && (digits.Length - i) % 3 == 0) sb.Append('.');
+                if (i > 0 && (digits.Length - i) % 3 == 0) sb.Append(Loc.ThousandsSeparator);
                 sb.Append(digits[i]);
             }
             return sb.ToString();
         }
 
-        public static readonly string[] CityClasses = { "Pueblito", "Pueblo", "Ciudad", "Capital", "Metrópolis", "Megalópolis" };
+        static readonly string[] cityClasses = { "Pueblito", "Pueblo", "Ciudad", "Capital", "Metrópolis", "Megalópolis" };
 
-        public static readonly string[] Problems =
+        static readonly string[] problems =
             { "Delito", "Contaminación", "Vivienda", "Impuestos", "Tránsito", "Desempleo", "Incendios" };
+    
+        public static string CityClass(int c) => Loc.T(cityClasses[UnityEngine.Mathf.Clamp(c, 0, cityClasses.Length - 1)]);
+
+        public static string Problem(int p) => Loc.T(p >= 0 && p < problems.Length ? problems[p] : "Otro");
     }
 }

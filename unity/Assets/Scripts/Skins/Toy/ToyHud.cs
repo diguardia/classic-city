@@ -38,7 +38,7 @@ namespace ClassicCity.Skins.Toy
         protected override Text Label(Transform parent, string text, int size = 30, TextAnchor anchor = TextAnchor.MiddleLeft,
             FontStyle style = FontStyle.Normal)
         {
-            var t = UIFactory.AddLabel(parent, "Label", text, Mathf.Max(UIStyle.MinFontSize, size), UIStyle.Ink, style == FontStyle.Bold, anchor);
+            var t = UIFactory.AddLabel(parent, "Label", Loc.T(text), Mathf.Max(UIStyle.MinFontSize, size), UIStyle.Ink, style == FontStyle.Bold, anchor);
             UIFactory.Stretch(t.rectTransform);
             AddLayoutElement(t.rectTransform);
             return t;
@@ -46,7 +46,7 @@ namespace ClassicCity.Skins.Toy
 
         protected override Button Button(Transform parent, string text, Action onClick, int fontSize = 30)
         {
-            var b = UIFactory.AddButton(parent, "Button", text, UIStyle.Card, UIStyle.Ink, Mathf.Max(UIStyle.MinFontSize, fontSize), onClick, 22f);
+            var b = UIFactory.AddButton(parent, "Button", Loc.T(text), UIStyle.Card, UIStyle.Ink, Mathf.Max(UIStyle.MinFontSize, fontSize), onClick, 22f);
             AddLayoutElement(b.Button.GetComponent<RectTransform>());
             kitButtons[b.Button] = b;
             return b.Button;
@@ -54,7 +54,7 @@ namespace ClassicCity.Skins.Toy
 
         UIButton ColorButton(Transform parent, string text, Color bg, Color fg, Action onClick, int fontSize = 30)
         {
-            var b = UIFactory.AddButton(parent, "Button", text, bg, fg, fontSize, onClick, 22f);
+            var b = UIFactory.AddButton(parent, "Button", Loc.T(text), bg, fg, fontSize, onClick, 22f);
             AddLayoutElement(b.Button.GetComponent<RectTransform>());
             kitButtons[b.Button] = b;
             return b;
@@ -67,7 +67,7 @@ namespace ClassicCity.Skins.Toy
 
         protected override Color FieldColor => UIStyle.CreamDark;
 
-        protected override string PopulationText(int pop) => Texts.Thousands(pop) + " vecinos";
+        protected override string PopulationText(int pop) => Loc.F("{0} vecinos", Texts.Thousands(pop));
         protected override string[] SeriesNames => new[] { "Casas", "Negocios", "Fábricas", "Plata", "Delito", "Contaminación" };
         protected override Color32[] SeriesColors => new Color32[]
         {
@@ -88,7 +88,7 @@ namespace ClassicCity.Skins.Toy
             var card = UIFactory.AddPanel(dim, "Card", UIStyle.Cream, out var bg, 32f);
             UIFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None; // swallow taps
-            var t = UIFactory.AddLabel(card, "Title", title, 40, UIStyle.Ink, true, TextAnchor.MiddleCenter);
+            var t = UIFactory.AddLabel(card, "Title", Loc.T(title), 40, UIStyle.Ink, true, TextAnchor.MiddleCenter);
             UIFactory.Place(t.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -50), new Vector2(0, 80));
             t.rectTransform.anchorMin = new Vector2(0, 1); t.rectTransform.anchorMax = new Vector2(1, 1);
             t.rectTransform.offsetMin = new Vector2(30, -90); t.rectTransform.offsetMax = new Vector2(-80, -10);
@@ -201,7 +201,7 @@ namespace ClassicCity.Skins.Toy
             card.pivot = new Vector2(1, 0.5f);
             card.sizeDelta = new Vector2(170, 300);
             card.anchoredPosition = new Vector2(-20, -20);
-            var title = UIFactory.AddLabel(card, "Title", "Quieren", 24, UIStyle.InkSoft, true, TextAnchor.UpperCenter);
+            var title = UIFactory.AddLabel(card, "Title", Loc.T("Quieren"), 24, UIStyle.InkSoft, true, TextAnchor.UpperCenter);
             UIFactory.Stretch(title.rectTransform, 6, 0, 6, 10);
             var area = UIFactory.Rect("Bars", card);
             UIFactory.Stretch(area, 16, 44, 16, 46);
@@ -214,7 +214,7 @@ namespace ClassicCity.Skins.Toy
             string[] names = { "Casas", "Negocios", "Fábricas" };
             for (int i = 0; i < 3; i++)
             {
-                var l = UIFactory.AddLabel(card, "Name", names[i].Substring(0, 1), 24, UIStyle.Ink, true, TextAnchor.LowerCenter);
+                var l = UIFactory.AddLabel(card, "Name", Loc.T(names[i]).Substring(0, 1), 24, UIStyle.Ink, true, TextAnchor.LowerCenter);
                 l.rectTransform.anchorMin = new Vector2(i / 3f, 0); l.rectTransform.anchorMax = new Vector2((i + 1) / 3f, 0);
                 l.rectTransform.offsetMin = new Vector2(0, 8); l.rectTransform.offsetMax = new Vector2(0, 42);
             }

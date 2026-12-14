@@ -37,6 +37,12 @@ namespace ClassicCity.Skins.Toy
             public float s, speed, lane, phase;
             public bool walker;
             public Shape shape;
+            public int id;
+            public float v;          // current speed: eases toward `speed`, or to 0 when the way is blocked
+            public float size;       // 0..1: grows in when it appears, shrinks away when it leaves
+            public bool leaving;
+            public float waited;     // seconds stopped behind someone
+            public Vector3 pos, heading;
         }
 
         SimHost host;
@@ -59,6 +65,8 @@ namespace ClassicCity.Skins.Toy
         readonly List<float> carWeights = new List<float>(), walkWeights = new List<float>();
         float carWeightSum, walkWeightSum;
         System.Random rng = new System.Random(12345);
+        int nextId;
+        const float GrowSeconds = 0.35f;
 
         System.Func<Vector3> focus;
         System.Func<float> viewRadius;
@@ -242,6 +250,13 @@ namespace ClassicCity.Skins.Toy
                 phase = (float)rng.NextDouble() * 10f,
                 shape = walker ? walkerShapes[rng.Next(walkerShapes.Length)] : carShapes[rng.Next(carShapes.Length)],
             };
+            a.id = nextId++;
+            a.v = a.speed;
+            Pose(a, out a.pos, out a.heading);
+            // Never on top of someone: a car (or walker) already there wins.
+            float clear = walker ? 0.2f : 0.7f;
+            foreach (var o in agents)
+                if (o.walker == walker && (o.pos - a.pos).sqrMagnitude < clear * clear) return;
             agents.Add(a);
             topologyDirty = true;
         }
@@ -254,31 +269,40 @@ namespace ClassicCity.Skins.Toy
             if (Time.unscaledTime >= nextCensus) Census();
 
             float dt = host.SpeedIndex == 0 ? 0f : Mathf.Min(Time.deltaTime, 0.1f);
+            float realDt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             int cars = 0, walkers = 0;
-            foreach (var a in agents) if (a.walker) walkers++; else cars++;
+            foreach (var a in agents) if (!a.leaving) { if (a.walker) walkers++; else cars++; }
+
+            foreach (var a in agents) Pose(a, out a.pos, out a.heading);
 
             for (int i = agents.Count - 1; i >= 0; i--)
             {
                 var a = agents[i];
-                if (!Road(sim, a.x, a.y)) { Remove(i); continue; } // bulldozed under it
-                // Off screen after a pan or zoom: gone, the census brings new ones where the camera is.
+                // Off screen after a pan or zoom: gone at once, nobody sees it; the census refills the view.
                 if (Mathf.Abs(a.x + 0.5f - cx) > radius * 1.25f + 2f || Mathf.Abs(a.y + 0.5f - cy) > radius * 1.25f + 2f)
                 {
                     Remove(i);
-                    if (a.walker) walkers--; else cars--;
                     continue;
                 }
-                a.s += a.speed * dt;
-                a.phase += dt * 9f;
+                if (!Road(sim, a.x, a.y)) a.leaving = true; // bulldozed under it
+                a.size = Mathf.MoveTowards(a.size, a.leaving ? 0f : 1f, realDt / GrowSeconds);
+                if (a.leaving && a.size <= 0f) { Remove(i); continue; }
+
+                // Keep distance: ease to a stop behind whoever is just ahead, ease back up when clear.
+                bool blocked = !a.leaving && Blocked(a);
+                a.waited = blocked && dt > 0 ? a.waited + dt : 0f;
+                float target = blocked ? 0f : a.speed;
+                a.v = Mathf.MoveTowards(a.v, target, (a.walker ? 2f : 4f) * dt);
+                a.s += a.v * dt;
+                a.phase += a.v * dt * 20f;
                 if (a.s < 1f) continue;
 
-                // Into the next tile.
+                // Into the next tile. Too many around: this one leaves (shrinking, not popping).
                 int over = a.walker ? walkers - targetWalkers : cars - targetCars;
-                if (over > 0 && rng.NextDouble() < 0.35)
+                if (over > 0 && !a.leaving && rng.NextDouble() < 0.35)
                 {
-                    Remove(i);
+                    a.leaving = true;
                     if (a.walker) walkers--; else cars--;
-                    continue;
                 }
                 int nx = a.x + DX[a.to], ny = a.y + DY[a.to];
                 bool ok = a.walker ? Walkable(sim, nx, ny) : Road(sim, nx, ny);
@@ -299,6 +323,34 @@ namespace ClassicCity.Skins.Toy
             }
 
             WriteMesh();
+        }
+
+        /// <summary>
+        /// Is someone of the same kind in front, inside this one's lane, closer than a safe gap? Two that block
+        /// each other (crossing an intersection) settle it by age: the older goes first. Waiting too long (a
+        /// gridlock nobody can untie) makes it leave instead of driving through the other one.
+        /// </summary>
+        bool Blocked(Agent a)
+        {
+            float gap = a.walker ? 0.18f : 0.62f, width = a.walker ? 0.1f : 0.24f;
+            foreach (var o in agents)
+            {
+                if (o == a || o.walker != a.walker || o.leaving) continue;
+                var d = o.pos - a.pos;
+                if (d.sqrMagnitude > gap * gap * 1.5f) continue;
+                float ahead = d.x * a.heading.x + d.z * a.heading.z;
+                float side = Mathf.Abs(d.x * a.heading.z - d.z * a.heading.x);
+                if (ahead <= 0.02f || ahead > gap || side > width) continue;
+                // Mutual block: is `a` also in front of `o`?
+                var back = -d;
+                float oAhead = back.x * o.heading.x + back.z * o.heading.z;
+                float oSide = Mathf.Abs(back.x * o.heading.z - back.z * o.heading.x);
+                bool mutual = oAhead > 0.02f && oAhead <= gap && oSide <= width;
+                if (mutual && a.id < o.id) continue; // the older one has the right of way
+                if (a.waited > 4f) { a.leaving = true; return false; }
+                return true;
+            }
+            return false;
         }
 
         void Remove(int i)
@@ -351,13 +403,14 @@ namespace ClassicCity.Skins.Toy
             foreach (var a in agents)
             {
                 Pose(a, out var pos, out var h);
+                float k = a.size * a.size * (3f - 2f * a.size); // smooth grow / shrink
                 var sv = a.shape.v;
                 var sn = a.shape.n;
-                for (int k = 0; k < sv.Length; k++)
+                for (int j = 0; j < sv.Length; j++)
                 {
-                    var v = sv[k];
+                    var v = sv[j] * k;
                     verts.Add(new Vector3(pos.x + v.x * h.x - v.z * h.z, pos.y + v.y, pos.z + v.x * h.z + v.z * h.x));
-                    var n = sn[k];
+                    var n = sn[j];
                     normals.Add(new Vector3(n.x * h.x - n.z * h.z, n.y, n.x * h.z + n.z * h.x));
                 }
             }

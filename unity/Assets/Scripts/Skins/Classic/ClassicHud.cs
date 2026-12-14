@@ -12,9 +12,9 @@ namespace ClassicCity.Skins.Classic
             ClassicUi.Panel(name, parent, face, sunken);
         protected override RectTransform FaceOf(RectTransform panel) => ClassicUi.FaceOf(panel);
         protected override Text Label(Transform parent, string text, int size = 30, TextAnchor anchor = TextAnchor.MiddleLeft,
-            FontStyle style = FontStyle.Normal) => ClassicUi.Label(parent, text, size, anchor, style);
+            FontStyle style = FontStyle.Normal) => ClassicUi.Label(parent, Loc.T(text), size, anchor, style);
         protected override Button Button(Transform parent, string text, Action onClick, int fontSize = 30) =>
-            ClassicUi.Button(parent, text, onClick, fontSize);
+            ClassicUi.Button(parent, Loc.T(text), onClick, fontSize);
         protected override void SetSelected(Button b, bool selected) => ClassicUi.SetFace(b, selected ? ClassicUi.Selected : ClassicUi.Face);
 
         protected override void PlaceOverlayChip(RectTransform chip) =>

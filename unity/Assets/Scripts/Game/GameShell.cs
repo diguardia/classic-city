@@ -138,13 +138,24 @@ namespace ClassicCity.Game
             if (focused) Immersive();
         }
 
+        void OnEnable() => Loc.Changed += OnLanguage;
+        void OnDisable() => Loc.Changed -= OnLanguage;
+
+        /// <summary>A new language: rebuild the skin (HUD, windows) around the same city.</summary>
+        void OnLanguage()
+        {
+            if (skin == null) return;
+            Mount(skinIndex);
+            Host.CityResetForViews();
+        }
+
         void Start()
         {
             Debug.Log("[ClassicCity] Start");
             Immersive();
             Mount(Mathf.Clamp(PlayerPrefs.GetInt(SkinPref, DefaultSkin), 0, skinFactories.Count - 1));
             if (!Host.LoadSave())
-                Host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), GameLevel.LEVEL_EASY, "Nueva ciudad");
+                Host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), GameLevel.LEVEL_EASY, Loc.T("Nueva ciudad"));
             Debug.Log("[ClassicCity] city ready");
             DevLaunchOptions();
         }

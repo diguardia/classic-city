@@ -18,7 +18,9 @@ namespace ClassicCity.Game
             OverlayKind.LandValue, OverlayKind.Growth, OverlayKind.Fire, OverlayKind.Police, OverlayKind.Power,
         };
 
-        public static string Name(OverlayKind k)
+        public static string Name(OverlayKind k) => Loc.TC("map", SpanishName(k));
+
+        static string SpanishName(OverlayKind k)
         {
             switch (k)
             {
@@ -36,7 +38,9 @@ namespace ClassicCity.Game
         }
 
         /// <summary>One line telling how to read the colors.</summary>
-        public static string Legend(OverlayKind k)
+        public static string Legend(OverlayKind k) => Loc.T(SpanishLegend(k));
+
+        static string SpanishLegend(OverlayKind k)
         {
             switch (k)
             {
