@@ -163,6 +163,7 @@ namespace ClassicCity.Skins
             // Wide phones scale by height; 4:3 tablets by width so the top bar always fits 1920 units.
             scaler.matchWidthOrHeight = Screen.height > 0 && (float)Screen.width / Screen.height < 1.7f ? 0f : 1f;
             popText.text = PopulationText(Sim.cityPop);
+            FitToScreen();
             if (Time.unscaledTime - messageTime > 12f && messageText.text.Length > 0 && input.Tool == null)
                 messageText.text = "";
         }
@@ -212,8 +213,26 @@ namespace ClassicCity.Skins
             dimBtn.onClick.AddListener(CloseModal);
 
             var body = ModalFrame(dim, title, width, height);
+            fitWindow = (RectTransform)dim.GetChild(0);
+            fitSize = new Vector2(width, height);
+            FitToScreen();
             return body;
         }
+
+        /// <summary>Shrinks a window that would not fit (wide phones are only ~960 units tall) instead of cutting it.</summary>
+        /// <remarks>Checked again every frame: the screen can change size (rotation, split screen).</remarks>
+        void FitToScreen()
+        {
+            if (fitWindow == null) return;
+            var area = modalLayer.rect.size;
+            if (area.x <= 0 || area.y <= 0) return;
+            const float margin = 24f;
+            float s = Mathf.Min(1f, (area.y - 2 * margin) / fitSize.y, (area.x - 2 * margin) / fitSize.x);
+            fitWindow.localScale = new Vector3(s, s, 1f);
+        }
+
+        RectTransform fitWindow;
+        Vector2 fitSize;
 
         public void CloseModal()
         {
@@ -239,37 +258,72 @@ namespace ClassicCity.Skins
 
         public void ShowMenu()
         {
-            var body = OpenModal("Classic City", 900, 1060);
-            Button(body, "Seguir jugando", CloseModal).Height(96);
-            var info = HRow(body, 96);
-            Button(info.transform, "Gráficos", ShowGraphs);
-            Button(info.transform, "Mapas", ShowOverlays);
-            Button(body, "Ciudad nueva", ShowNewCity).Height(96);
-            Button(body, "Escenarios", ShowScenarios).Height(96);
-            Button(body, "Ciudades de ejemplo", ShowBundledCities).Height(96);
-            Button(body, "Guardar ahora", () => { host.Save(); OnMessageText("Ciudad guardada."); CloseModal(); }).Height(96);
-            var row = HRow(body, 96);
-            Toggle(row, "Desastres", () => Sim.enableDisasters, v => Sim.setEnableDisasters(v));
-            Toggle(row, "Presupuesto automático", () => Sim.autoBudget, v => Sim.setAutoBudget(v));
-            var row2 = HRow(body, 96);
-            Toggle(row2, "Sonido", () => shell.Sounds == null || shell.Sounds.enabledSound, v => { if (shell.Sounds != null) shell.Sounds.enabledSound = v; });
-            SetText(Button(row2.transform, "", () => { CloseModal(); shell.NextSkin(); }, 26),
-                Loc.F("Cambiar aspecto: {0}", Loc.T(shell.NextSkinName)));
-            var row3 = HRow(body, 96);
-            // Always in both languages, so anyone can find it.
-            SetText(Button(row3.transform, "", NextLanguage, 26), "Idioma · Language: " + Loc.NativeName(Loc.Current));
-            Button(row3.transform, "Acerca de", ShowAbout, 26);
+            var body = OpenModal("Classic City", 900, 700);
+            PrimaryButton(body, "Seguir jugando", CloseModal).Height(104);
+            Pair(body, ("Gráficos", ShowGraphs), ("Mapas", ShowOverlays));
+            Pair(body, ("Ciudad nueva", ShowNewCity), ("Escenarios", ShowScenarios));
+            Pair(body, ("Ciudades de ejemplo", ShowBundledCities),
+                ("Guardar ahora", () => { host.Save(); OnMessageText(Loc.T("Ciudad guardada.")); CloseModal(); }));
+            Pair(body, ("Opciones", ShowOptions), ("Acerca de", ShowAbout));
         }
 
-        void Toggle(HorizontalLayoutGroup row, string label, Func<bool> get, Action<bool> set)
+        void Pair(Transform body, (string text, Action action) a, (string text, Action action) b)
+        {
+            var row = HRow(body, 96, 12);
+            Button(row.transform, a.text, a.action, 28);
+            Button(row.transform, b.text, b.action, 28);
+        }
+
+        /// <summary>The main action of a window (skins may paint it in their accent color).</summary>
+        protected virtual Button PrimaryButton(Transform parent, string text, Action onClick) => Button(parent, text, onClick);
+
+        /// <summary>Color of the second line of a setting row.</summary>
+        protected virtual Color SubtleText => new Color32(0x50, 0x50, 0x50, 0xFF);
+
+        public void ShowOptions()
+        {
+            var body = OpenModal("Opciones", 1100, 730);
+            ToggleRow(body, "Desastres", "Incendios, inundaciones, terremotos y algún monstruo",
+                () => Sim.enableDisasters, v => Sim.setEnableDisasters(v));
+            ToggleRow(body, "Presupuesto automático", "La ciudad reparte su plata sola cada año",
+                () => Sim.autoBudget, v => Sim.setAutoBudget(v));
+            ToggleRow(body, "Sonido", "Los ruidos de la ciudad y de las herramientas",
+                () => shell.Sounds == null || shell.Sounds.enabledSound, v => { if (shell.Sounds != null) shell.Sounds.enabledSound = v; });
+            SettingRow(body, "Aspecto", "", "Cambiar", () => { CloseModal(); shell.NextSkin(); }, out _, out var skinNow);
+            skinNow.text = Loc.F("Ahora: {0}", Loc.T(shell.SkinName));
+            // Always in both languages, so anyone can find it; the button names the language it switches to.
+            var lang = SettingRow(body, "", "", "", NextLanguage, out var langTitle, out var langNow);
+            langTitle.text = "Idioma · Language";
+            langNow.text = Loc.NativeName(Loc.Current);
+            SetText(lang, Loc.NativeName(Loc.All[(Array.IndexOf(Loc.All, Loc.Current) + 1) % Loc.All.Length]));
+        }
+
+        void ToggleRow(Transform body, string title, string subtitle, Func<bool> get, Action<bool> set)
         {
             Button b = null;
-            b = Button(row.transform, "", () =>
-            {
-                set(!get());
-                SetText(b, Loc.F("{0}: {1}", Loc.T(label), Loc.T(get() ? "Sí" : "No")));
-            }, 26);
-            SetText(b, Loc.F("{0}: {1}", Loc.T(label), Loc.T(get() ? "Sí" : "No")));
+            void Show() { SetText(b, Loc.T(get() ? "Sí" : "No")); SetSelected(b, get()); }
+            b = SettingRow(body, title, subtitle, "", () => { set(!get()); Show(); }, out _, out _);
+            Show();
+        }
+
+        /// <summary>A row with a title, a one-line explanation under it and a button on the right.</summary>
+        Button SettingRow(Transform body, string title, string subtitle, string buttonText, Action onClick, out Text titleText, out Text sub)
+        {
+            var row = HRow(body, 112, 20);
+            row.childForceExpandWidth = false;
+            row.childForceExpandHeight = false;
+            row.childAlignment = TextAnchor.MiddleLeft;
+            var col = Rect("Text", row.transform);
+            col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            v.childAlignment = TextAnchor.MiddleLeft;
+            titleText = Label(col, title, 32).Height(50);
+            sub = Label(col, subtitle, 24).Height(38);
+            sub.color = SubtleText;
+            return Button(row.transform, buttonText, onClick, 28).Width(260).Height(84);
         }
 
         /// <summary>The game's default names follow the language; names the player or a scenario chose stay as they are.</summary>
@@ -316,17 +370,16 @@ namespace ClassicCity.Skins
 
         public void ShowScenarios()
         {
-            var body = OpenModal("Escenarios", 900, 1000);
-            foreach (var (id, name) in scenarios)
+            var body = OpenModal("Escenarios", 1000, 600);
+            Action Load(Scenario sid, string name) => () =>
             {
-                var sid = id;
-                Button(body, name, () =>
-                {
-                    CloseModal();
-                    host.LoadScenario(sid, Loc.T(name));
-                    OnMessage(Micropolis.MESSAGE_SCENARIO_DULLSVILLE + (int)sid - 1, -1, -1, false, false);
-                }).Height(96);
-            }
+                CloseModal();
+                host.LoadScenario(sid, Loc.T(name));
+                OnMessage(Micropolis.MESSAGE_SCENARIO_DULLSVILLE + (int)sid - 1, -1, -1, false, false);
+            };
+            for (int i = 0; i < scenarios.Length; i += 2)
+                Pair(body, (scenarios[i].name, Load(scenarios[i].id, scenarios[i].name)),
+                    (scenarios[i + 1].name, Load(scenarios[i + 1].id, scenarios[i + 1].name)));
         }
 
         static readonly string[] bundled =

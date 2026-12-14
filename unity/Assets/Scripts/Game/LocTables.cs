@@ -170,9 +170,13 @@ namespace ClassicCity.Game
             "Sonido", "Sound",
             "Sí", "Yes",
             "No", "No",
-            "{0}: {1}", "{0}: {1}",
-            "Cambiar aspecto: {0}", "Change look: {0}",
             "Acerca de", "About",
+            "Opciones", "Options",
+            "Incendios, inundaciones, terremotos y algún monstruo", "Fires, floods, earthquakes and the odd monster",
+            "La ciudad reparte su plata sola cada año", "The city splits its money by itself every year",
+            "Los ruidos de la ciudad y de las herramientas", "City and tool sounds",
+            "Aspecto", "Look",
+            "Ahora: {0}", "Now: {0}",
 
             // ---- new city, scenarios, sample cities
             "Elegí la dificultad. El terreno se genera al azar.", "Pick a difficulty. The land is generated at random.",

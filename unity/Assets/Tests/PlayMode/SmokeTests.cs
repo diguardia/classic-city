@@ -289,6 +289,7 @@ namespace ClassicCity.Tests
                     yield return null;
                     var hud = Object.FindAnyObjectByType<ClassicCity.Skins.CityHud>();
                     hud.ShowMenu(); yield return null;
+                    hud.ShowOptions(); yield return null;
                     hud.ShowNewCity(); yield return null;
                     hud.ShowScenarios(); yield return null;
                     hud.ShowBundledCities(); yield return null;
@@ -351,18 +352,41 @@ namespace ClassicCity.Tests
             return 0;
         }
 
-        IEnumerator Capture(string file)
+        /// <summary>The toy HUD and its main windows the shape of a 20:9 phone (2400×1080), where space is tightest.</summary>
+        [UnityTest]
+        public IEnumerator PhoneLayout()
+        {
+            yield return LoadGame();
+            shell.UseSkin("Juguete");
+            yield return null;
+            yield return null;
+            var hud = Object.FindAnyObjectByType<ClassicCity.Skins.CityHud>();
+            try
+            {
+                yield return Capture("toy-phone-hud.png", 2400, 1080);
+                hud.ShowMenu();
+                yield return Capture("toy-phone-menu.png", 2400, 1080);
+                hud.ShowOptions();
+                yield return Capture("toy-phone-options.png", 2400, 1080);
+                hud.ShowScenarios();
+                yield return Capture("toy-phone-scenarios.png", 2400, 1080);
+                hud.CloseModal();
+            }
+            finally { shell.UseSkin("Clásico"); }
+        }
+
+        IEnumerator Capture(string file, int w = 1920, int h = 1080)
         {
             yield return null; // WaitForEndOfFrame never fires in batch mode
-            // Overlay canvases are not drawn into a camera target: switch them to camera space for the shot.
-            var canvases = Object.FindObjectsByType<Canvas>();
-            foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = shell.Cam; c.planeDistance = 1f; }
-            Canvas.ForceUpdateCanvases();
-
-            const int w = 1920, h = 1080;
             var rt = new RenderTexture(w, h, 24);
             var prev = shell.Cam.targetTexture;
             shell.Cam.targetTexture = rt;
+            // Overlay canvases are not drawn into a camera target: switch them to camera space for the shot.
+            var canvases = Object.FindObjectsByType<Canvas>();
+            foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = shell.Cam; c.planeDistance = 1f; }
+            yield return null; // let the scalers and layouts follow the target size
+            yield return null;
+            Canvas.ForceUpdateCanvases();
             shell.Cam.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);

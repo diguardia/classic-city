@@ -66,6 +66,13 @@ namespace ClassicCity.Skins.Toy
         }
 
         protected override Color FieldColor => UIStyle.CreamDark;
+        protected override Color SubtleText => UIStyle.InkSoft;
+
+        protected override Button PrimaryButton(Transform parent, string text, Action onClick) =>
+            ColorButton(parent, text, UIStyle.Ok, UIStyle.OnColor, onClick, 32).Button;
+
+        protected override void PlaceOverlayChip(RectTransform chip) =>
+            UIFactory.Place(chip, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -230), new Vector2(880, 100));
 
         protected override string PopulationText(int pop) => Loc.F("{0} vecinos", Texts.Thousands(pop));
         protected override string[] SeriesNames => new[] { "Casas", "Negocios", "Fábricas", "Plata", "Delito", "Contaminación" };
@@ -88,11 +95,11 @@ namespace ClassicCity.Skins.Toy
             var card = UIFactory.AddPanel(dim, "Card", UIStyle.Cream, out var bg, 32f);
             UIFactory.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, height));
             card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None; // swallow taps
-            var t = UIFactory.AddLabel(card, "Title", Loc.T(title), 40, UIStyle.Ink, true, TextAnchor.MiddleCenter);
+            var t = UIFactory.AddLabel(card, "Title", Loc.T(title), 42, UIStyle.Ink, true, TextAnchor.MiddleLeft);
             UIFactory.Place(t.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -50), new Vector2(0, 80));
             t.rectTransform.anchorMin = new Vector2(0, 1); t.rectTransform.anchorMax = new Vector2(1, 1);
-            t.rectTransform.offsetMin = new Vector2(30, -90); t.rectTransform.offsetMax = new Vector2(-80, -10);
-            UIFactory.Place(UIFactory.AddCloseButton(card, CloseModal).Rect, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-50, -50), new Vector2(64, 64));
+            t.rectTransform.offsetMin = new Vector2(40, -94); t.rectTransform.offsetMax = new Vector2(-100, -14);
+            UIFactory.Place(UIFactory.AddCloseButton(card, CloseModal).Rect, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-28, -26), new Vector2(64, 64));
             var body = UIFactory.Rect("Body", card);
             body.anchorMin = Vector2.zero; body.anchorMax = Vector2.one;
             body.offsetMin = new Vector2(30, 24); body.offsetMax = new Vector2(-30, -100);
@@ -140,30 +147,96 @@ namespace ClassicCity.Skins.Toy
             return t;
         }
 
+        const float Margin = 20f, RoundSize = 104f;
+
+        /// <summary>A white glyph from <see cref="ToyUiIcons"/> centred in a button.</summary>
+        static Image Icon(Transform parent, Sprite sprite, Color tint, float size)
+        {
+            var img = UIFactory.AddImage(parent, "Icon", sprite, tint, false);
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            UIFactory.Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
+            return img;
+        }
+
+        /// <summary>A coin: gold disc with a "$".</summary>
+        static RectTransform Coin(Transform parent, float size)
+        {
+            var disc = UIFactory.AddImage(parent, "Coin", UIStyle.Circle, UIStyle.Gold, false);
+            disc.type = Image.Type.Simple;
+            var ring = UIFactory.AddImage(disc.rectTransform, "Inner", UIStyle.Circle, UIStyle.Hex(0xF3CB66), false);
+            ring.type = Image.Type.Simple;
+            UIFactory.Stretch(ring.rectTransform, size * 0.1f, size * 0.1f, size * 0.1f, size * 0.1f);
+            var t = UIFactory.AddLabel(disc.rectTransform, "Sign", "$", Mathf.RoundToInt(size * 0.6f), UIStyle.GoldDark, true, TextAnchor.MiddleCenter);
+            UIFactory.Stretch(t.rectTransform);
+            return disc.rectTransform;
+        }
+
+        /// <summary>Round button with a glyph (the right-hand column, as in the house games).</summary>
+        UIButton RoundButton(int slot, Action onClick)
+        {
+            var b = UIFactory.AddButton(canvasRoot, "Round", "", UIStyle.Card, UIStyle.Ink, UIStyle.MinFontSize, onClick, RoundSize * 0.5f);
+            UIFactory.Place(b.Rect, new Vector2(1, 1), new Vector2(1, 1),
+                new Vector2(-Margin, -Margin - slot * (RoundSize + 18f)), new Vector2(RoundSize, RoundSize));
+            return b;
+        }
+
         void BuildTop()
         {
-            var left = UIFactory.Rect("TopLeft", canvasRoot);
-            left.anchorMin = new Vector2(0, 1); left.anchorMax = new Vector2(1, 1);
-            left.offsetMin = new Vector2(20, -100); left.offsetMax = new Vector2(-20, -20);
-            Row(left, 14);
-            ColorButton(left, "Menú", UIStyle.Accent, UIStyle.OnColor, ShowMenu).Button.GetComponent<LayoutElement>().preferredWidth = 150;
-            cityText = Pill(left, 250);
-            dateText = Pill(left, 190);
-            fundsText = Pill(left, 210);
-            popText = Pill(left, 250);
-            var spacer = UIFactory.Rect("Spacer", left);
-            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            string[] speeds = { "II", "1", "2", "3", "4" };
+            BuildInfoCard();
+            BuildSpeed();
+
+            Icon(RoundButton(0, ShowMenu).Rect, ToyUiIcons.Menu, UIStyle.Ink, 52);
+            Icon(RoundButton(1, ShowEvaluation).Rect, ToyUiIcons.Star, UIStyle.Gold, 62);
+            UIFactory.Place(Coin(RoundButton(2, ShowBudget).Rect, 58), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(58, 58));
+            Icon(RoundButton(3, ShowGraphs).Rect, ToyUiIcons.Chart, UIStyle.Accent, 56);
+            Icon(RoundButton(4, ShowOverlays).Rect, ToyUiIcons.Map, UIStyle.Hex(0x5B8FD0), 60);
+        }
+
+        /// <summary>Top-left card: city and date, the money (big, with a coin) and the population. Tap: budget.</summary>
+        void BuildInfoCard()
+        {
+            var card = UIFactory.AddPanel(canvasRoot, "Info", UIStyle.WithAlpha(UIStyle.Cream, UIStyle.PanelAlpha), out var bg, 28f);
+            UIFactory.Place(card, new Vector2(0, 1), new Vector2(0, 1), new Vector2(Margin, -Margin), new Vector2(460, 176));
+            var tap = card.gameObject.AddComponent<Button>();
+            tap.targetGraphic = bg;
+            tap.onClick.AddListener(ShowBudget);
+
+            cityText = UIFactory.AddLabel(card, "City", "", 26, UIStyle.Accent, true, TextAnchor.MiddleLeft);
+            UIFactory.TopLeft(cityText.rectTransform, 24, 12, 270, 38);
+            UIFactory.BestFit(cityText, 20, 26);
+            dateText = UIFactory.AddLabel(card, "Date", "", 26, UIStyle.InkSoft, true, TextAnchor.MiddleRight);
+            UIFactory.TopLeft(dateText.rectTransform, 290, 12, 146, 38);
+
+            UIFactory.TopLeft(Coin(card, 56), 24, 58, 56, 56);
+            fundsText = UIFactory.AddLabel(card, "Funds", "", 50, UIStyle.Ink, true, TextAnchor.MiddleLeft);
+            UIFactory.TopLeft(fundsText.rectTransform, 94, 52, 350, 68);
+            UIFactory.BestFit(fundsText, 30, 50);
+
+            var person = UIFactory.AddImage(card, "Person", ToyUiIcons.Person, UIStyle.InkSoft, false);
+            person.type = Image.Type.Simple;
+            UIFactory.TopLeft(person.rectTransform, 34, 128, 34, 34);
+            popText = UIFactory.AddLabel(card, "Population", "", 26, UIStyle.InkSoft, true, TextAnchor.MiddleLeft);
+            UIFactory.TopLeft(popText.rectTransform, 94, 124, 350, 42);
+        }
+
+        /// <summary>Pause and the four speeds as one segmented pill, left of the round buttons.</summary>
+        void BuildSpeed()
+        {
+            var pill = UIFactory.AddPanel(canvasRoot, "Speed", UIStyle.WithAlpha(UIStyle.Cream, UIStyle.PanelAlpha), out _, 30f);
+            const float w = 86f, gap = 6f, pad = 9f;
+            float width = speedButtons.Length * w + (speedButtons.Length - 1) * gap + 2 * pad;
+            UIFactory.Place(pill, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Margin - RoundSize - 20f, -Margin), new Vector2(width, RoundSize));
+            var row = UIFactory.Rect("Row", pill);
+            UIFactory.Stretch(row, pad, pad + 4, pad, pad);
+            Row(row, gap);
             for (int i = 0; i < speedButtons.Length; i++)
             {
                 int idx = i;
-                speedButtons[i] = Button(left, speeds[i], () => host.SetSpeed(idx), 30);
-                speedButtons[i].GetComponent<LayoutElement>().preferredWidth = 74;
+                speedButtons[i] = Button(row, "", () => host.SetSpeed(idx), 30);
+                speedButtons[i].GetComponent<LayoutElement>().preferredWidth = w;
+                Icon(speedButtons[i].transform, i == 0 ? ToyUiIcons.Pause : ToyUiIcons.Speed(i), UIStyle.Ink, 46);
             }
-            var budget = ColorButton(left, "Plata", UIStyle.Ok, UIStyle.OnColor, ShowBudget);
-            budget.Button.GetComponent<LayoutElement>().preferredWidth = 130;
-            var eval = ColorButton(left, "¿Cómo vamos?", UIStyle.Gold, UIStyle.Ink, ShowEvaluation, 26);
-            eval.Button.GetComponent<LayoutElement>().preferredWidth = 200;
         }
 
         void BuildShelf()
@@ -177,8 +250,9 @@ namespace ClassicCity.Skins.Toy
             UIFactory.Stretch(row, 14, 12, 14, 12);
             var h = Row(row, 6);
             h.childAlignment = TextAnchor.MiddleCenter;
-            handButton = Button(row, "Mirar", () => input.SelectTool(null), 24);
-            handButton.GetComponent<LayoutElement>().preferredWidth = 112;
+            handButton = Button(row, "", () => input.SelectTool(null), 24);
+            handButton.GetComponent<LayoutElement>().preferredWidth = 98;
+            Icon(handButton.transform, ToyUiIcons.Magnifier, UIStyle.Ink, 54);
             foreach (var info in ToolCatalog.All)
             {
                 var t = info;
@@ -194,17 +268,15 @@ namespace ClassicCity.Skins.Toy
             }
         }
 
+        /// <summary>R/C/I demand under the info card: one bar per kind, up when people want more of it.</summary>
         void BuildDemand()
         {
             var card = UIFactory.AddPanel(canvasRoot, "Demand", UIStyle.WithAlpha(UIStyle.Cream, UIStyle.PanelAlpha), out _, 26f);
-            card.anchorMin = card.anchorMax = new Vector2(1, 0.5f);
-            card.pivot = new Vector2(1, 0.5f);
-            card.sizeDelta = new Vector2(170, 300);
-            card.anchoredPosition = new Vector2(-20, -20);
-            var title = UIFactory.AddLabel(card, "Title", Loc.T("Quieren"), 24, UIStyle.InkSoft, true, TextAnchor.UpperCenter);
-            UIFactory.Stretch(title.rectTransform, 6, 0, 6, 10);
+            UIFactory.Place(card, new Vector2(0, 1), new Vector2(0, 1), new Vector2(Margin, -Margin - 176 - 16), new Vector2(460, 172));
+            var title = UIFactory.AddLabel(card, "Title", Loc.T("Quieren"), 24, UIStyle.InkSoft, true, TextAnchor.MiddleLeft);
+            UIFactory.TopLeft(title.rectTransform, 24, 8, 400, 34);
             var area = UIFactory.Rect("Bars", card);
-            UIFactory.Stretch(area, 16, 44, 16, 46);
+            UIFactory.Stretch(area, 20, 44, 20, 44);
             var zero = UIFactory.AddImage(area, "Zero", UIStyle.Rounded, UIStyle.Divider, false, 2f);
             zero.rectTransform.anchorMin = new Vector2(0, 0.5f); zero.rectTransform.anchorMax = new Vector2(1, 0.5f);
             zero.rectTransform.offsetMin = new Vector2(0, -2); zero.rectTransform.offsetMax = new Vector2(0, 2);
@@ -214,9 +286,9 @@ namespace ClassicCity.Skins.Toy
             string[] names = { "Casas", "Negocios", "Fábricas" };
             for (int i = 0; i < 3; i++)
             {
-                var l = UIFactory.AddLabel(card, "Name", Loc.T(names[i]).Substring(0, 1), 24, UIStyle.Ink, true, TextAnchor.LowerCenter);
+                var l = UIFactory.AddLabel(card, "Name", Loc.T(names[i]), 22, UIStyle.Ink, true, TextAnchor.LowerCenter);
                 l.rectTransform.anchorMin = new Vector2(i / 3f, 0); l.rectTransform.anchorMax = new Vector2((i + 1) / 3f, 0);
-                l.rectTransform.offsetMin = new Vector2(0, 8); l.rectTransform.offsetMax = new Vector2(0, 42);
+                l.rectTransform.offsetMin = new Vector2(8, 8); l.rectTransform.offsetMax = new Vector2(-8, 40);
             }
         }
 
@@ -224,8 +296,8 @@ namespace ClassicCity.Skins.Toy
         {
             var img = UIFactory.AddImage(area, "Bar", UIStyle.Rounded, c, false, 8f);
             var rt = img.rectTransform;
-            rt.anchorMin = new Vector2(i / 3f + 0.08f, 0.5f);
-            rt.anchorMax = new Vector2((i + 1) / 3f - 0.08f, 0.5f);
+            rt.anchorMin = new Vector2(i / 3f + 0.11f, 0.5f);
+            rt.anchorMax = new Vector2((i + 1) / 3f - 0.11f, 0.5f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             return rt;
         }
@@ -235,8 +307,8 @@ namespace ClassicCity.Skins.Toy
             var toast = UIFactory.AddPanel(canvasRoot, "Toast", UIStyle.WithAlpha(UIStyle.Card, UIStyle.PanelAlpha), out var bg, 28f);
             toast.anchorMin = new Vector2(0.5f, 1); toast.anchorMax = new Vector2(0.5f, 1);
             toast.pivot = new Vector2(0.5f, 1);
-            toast.sizeDelta = new Vector2(1100, 70);
-            toast.anchoredPosition = new Vector2(0, -116);
+            toast.sizeDelta = new Vector2(880, 72);
+            toast.anchoredPosition = new Vector2(0, -Margin - RoundSize - 14f);
             var btn = toast.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
             btn.onClick.AddListener(() => { if (lastMessageX >= 0) input.CenterOn(lastMessageX, lastMessageY); });
