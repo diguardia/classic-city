@@ -133,6 +133,8 @@ const cases = [
   ...citiesCases(),
   { name: 'gen_seed_1234', setup: { generate: 1234 }, ticks: 50 },
   { name: 'gen_seed_42', setup: { generate: 42 }, ticks: 50 },
+  { name: 'long_tokyo', setup: { city: '/cities/scenario_tokyo.cty' }, ticks: 4000 },
+  { name: 'long_kobe', setup: { city: '/cities/kobe.cty' }, ticks: 4000 },
   { name: 'tools_build_city', setup: { generate: 7, script: 'buildCity' }, ticks: 800 },
 ];
 
