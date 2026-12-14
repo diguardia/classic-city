@@ -21,3 +21,4 @@ obj/
 # Node
 node_modules/
 /Builds/
+/unity/Assets/InitTestScene*
