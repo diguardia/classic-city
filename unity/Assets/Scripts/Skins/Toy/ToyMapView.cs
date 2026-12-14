@@ -26,6 +26,7 @@ namespace ClassicCity.Skins.Toy
             public int cx, cy;
             public readonly int[] sig = new int[C * C];
             public bool dirty = true;
+            public bool built;
             public readonly List<GameObject> parts = new List<GameObject>();
             public readonly List<Mesh> meshes = new List<Mesh>();
         }
@@ -43,6 +44,7 @@ namespace ClassicCity.Skins.Toy
         public void RebuildAll()
         {
             if (sim?.map == null) return;
+            foreach (var c in chunks) c.built = false; // a whole new city: no puffs
             var sw = System.Diagnostics.Stopwatch.StartNew();
             kindVerts.Clear();
             collectStats = true;
@@ -89,7 +91,12 @@ namespace ClassicCity.Skins.Toy
                     ToyTiles.Describe(map, c.cx * C + lx, c.cy * C + ly, ref d);
                     int s = d.Signature();
                     int i = ly * C + lx;
-                    if (c.sig[i] != s) { c.sig[i] = s; c.dirty = true; }
+                    if (c.sig[i] == s) continue;
+                    c.sig[i] = s;
+                    c.dirty = true;
+                    // Nothing appears out of nowhere: a building that changes gets a little clay puff.
+                    if (c.built && d.m0 != 0 && (d.m0 >> 16) != ToyModels.Trees)
+                        effects?.Puff(new Vector3(c.cx * C + lx + 0.5f + d.ox, 0.3f, -(c.cy * C + ly + 0.5f) + d.oz), d.ox > 0 ? 2f : 1.4f);
                 }
         }
 
@@ -137,6 +144,7 @@ namespace ClassicCity.Skins.Toy
         void Rebuild(Chunk c)
         {
             c.dirty = false;
+            c.built = true;
             foreach (var l in groups.Values) l.Clear();
             foreach (var g in ground.Values) g.Clear();
             chunkFx.Clear();

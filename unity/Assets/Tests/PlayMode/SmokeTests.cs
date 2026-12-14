@@ -123,6 +123,10 @@ namespace ClassicCity.Tests
             shell.Input.CenterOn(60, 50);
             yield return Capture("toy-haight.png");
 
+            // Touch picking in the isometric view: the middle of the screen is the cell we centred on.
+            var picked = shell.Input.CellPicker(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+            Assert.LessOrEqual(Mathf.Abs(picked.x - 60) + Mathf.Abs(picked.y - 50), 1, $"picked {picked}");
+
             shell.Cam.orthographicSize = 20;
             shell.Input.CenterOn(60, 50);
             yield return Capture("toy-haight-far.png");

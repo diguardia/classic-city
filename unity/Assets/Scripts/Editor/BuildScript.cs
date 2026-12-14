@@ -41,7 +41,7 @@ namespace ClassicCity.EditorTools
                 options = BuildOptions.None,
             };
             var report = BuildPipeline.BuildPlayer(options);
-            Debug.Log($"[ClassicCity] Build Android: {report.summary.result} -> {file} ({report.summary.totalSize / (1024 * 1024)} MB)");
+            Debug.Log($"[ClassicCity] Build Android: {report.summary.result} -> {file} ({(System.IO.File.Exists(file) ? new System.IO.FileInfo(file).Length : 0) / (1024 * 1024)} MB)");
             if (report.summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1);
         }
     }

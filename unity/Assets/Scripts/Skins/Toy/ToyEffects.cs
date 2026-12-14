@@ -111,8 +111,59 @@ namespace ClassicCity.Skins.Toy
             return l;
         }
 
+        // ------------------------------------------------------------ puffs
+
+        sealed class PuffLive { public Transform root; public float age, size; }
+        readonly List<PuffLive> puffs = new List<PuffLive>();
+        readonly Stack<PuffLive> puffPool = new Stack<PuffLive>();
+        const float PuffTime = 0.6f;
+
+        public void Puff(Vector3 at, float size)
+        {
+            if (puffs.Count > 40) return;
+            var p = puffPool.Count > 0 ? puffPool.Pop() : new PuffLive
+            {
+                root = ToyKit.Live("Puff", transform, (kit, t) =>
+                {
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float a = i * 60f * Mathf.Deg2Rad;
+                        kit.Sphere("Ball", t, i % 2 == 0 ? "Smoke" : "Sidewalk", new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.5f, 0.22f, null, false);
+                    }
+                }),
+            };
+            p.age = 0;
+            p.size = size;
+            p.root.localPosition = at;
+            p.root.localScale = Vector3.zero;
+            p.root.gameObject.SetActive(true);
+            puffs.Add(p);
+        }
+
+        void UpdatePuffs()
+        {
+            for (int i = puffs.Count - 1; i >= 0; i--)
+            {
+                var p = puffs[i];
+                p.age += Time.deltaTime;
+                float u = p.age / PuffTime;
+                if (u >= 1f)
+                {
+                    p.root.gameObject.SetActive(false);
+                    puffPool.Push(p);
+                    puffs.RemoveAt(i);
+                    continue;
+                }
+                // Out quickly, then shrink away while rising a little.
+                float grow = 1f - (1f - u) * (1f - u);
+                float k = p.size * grow * (1f - u * u);
+                p.root.localScale = new Vector3(k * (0.6f + grow), k, k * (0.6f + grow));
+            }
+        }
+
         void Update()
         {
+            UpdatePuffs();
             float time = Time.time;
             foreach (var list in byChunk.Values)
                 foreach (var l in list)
