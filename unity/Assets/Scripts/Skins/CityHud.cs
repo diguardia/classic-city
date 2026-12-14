@@ -112,7 +112,8 @@ namespace ClassicCity.Skins
 
         void OnCityReset()
         {
-            cityText.text = string.IsNullOrEmpty(Sim.cityName) ? host.CityLabel : Sim.cityName;
+            // The engine stores a "clean" name with underscores for spaces (it was a file name too).
+            cityText.text = string.IsNullOrEmpty(Sim.cityName) ? host.CityLabel : Sim.cityName.Replace('_', ' ');
             OnDate(Sim.cityYear, Sim.cityMonth);
             OnFunds(Sim.totalFunds);
             input.CenterOn(Micropolis.WORLD_W / 2, Micropolis.WORLD_H / 2);

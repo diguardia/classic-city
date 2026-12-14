@@ -69,9 +69,24 @@ namespace ClassicCity.Game
             skinFactories.Add(factory);
         }
 
+        // Some Android skins (HyperOS among them) leave the status and navigation bars over the game unless
+        // full screen is asked for again at runtime, and they bring them back after the notification shade.
+        static void Immersive()
+        {
+            if (Application.platform != RuntimePlatform.Android) return;
+            Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+            Screen.fullScreen = true;
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused) Immersive();
+        }
+
         void Start()
         {
             Debug.Log("[ClassicCity] Start");
+            Immersive();
             Mount(Mathf.Clamp(PlayerPrefs.GetInt(SkinPref, DefaultSkin), 0, skinFactories.Count - 1));
             if (!Host.LoadSave())
                 Host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), GameLevel.LEVEL_EASY, "Nueva ciudad");

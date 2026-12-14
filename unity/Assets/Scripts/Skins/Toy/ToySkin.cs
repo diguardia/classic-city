@@ -177,12 +177,12 @@ namespace ClassicCity.Skins.Toy
 
         static Transform BuildPreview(Transform root)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "ToolPreview";
-            Object.Destroy(go.GetComponent<Collider>());
+            // No CreatePrimitive: it adds a collider, and the player build strips physics.
+            var go = new GameObject("ToolPreview");
             go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var mat = Resources.Load<Material>("Toy/Preview");
-            var mr = go.GetComponent<MeshRenderer>();
+            var mr = go.AddComponent<MeshRenderer>();
             if (mat != null) mr.sharedMaterial = mat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
