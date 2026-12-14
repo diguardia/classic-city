@@ -4,7 +4,7 @@ using static ClassicCity.Sim.Micropolis;
 namespace ClassicCity.Skins.Toy
 {
     /// <summary>What the ground of a tile is made of in the house skin.</summary>
-    public enum Ground : byte { Grass, Water, Soil, Road, Ripio, Plaza, Stone, Lawn }
+    public enum Ground : byte { Grass, Water, Soil, Road, Ripio, Plaza, Stone, Lawn, Sand }
 
     /// <summary>Animated extra on a tile, handled outside the combined meshes.</summary>
     public enum TileFx : byte { None, Fire, Smoke, BigSmoke, NoPower }
@@ -20,6 +20,8 @@ namespace ClassicCity.Skins.Toy
         public float ox, oz;
         /// <summary>Land tile: which neighbours are water (1 N, 2 E, 4 S, 8 W), for the shore skirt.</summary>
         public byte waterEdges;
+        /// <summary>Neighbours (of 8) of the other kind, land or water: non-zero on the coast.</summary>
+        public byte coast;
         public TileFx fx;
 
         public int Signature()
@@ -28,7 +30,7 @@ namespace ClassicCity.Skins.Toy
             {
                 int h = (int)ground;
                 h = h * 31 + m0; h = h * 31 + m1; h = h * 31 + m2;
-                h = h * 31 + rot0; h = h * 31 + waterEdges; h = h * 31 + (int)fx;
+                h = h * 31 + rot0; h = h * 31 + waterEdges; h = h * 31 + coast; h = h * 31 + (int)fx;
                 return h;
             }
         }
@@ -38,6 +40,19 @@ namespace ClassicCity.Skins.Toy
     public static class ToyTiles
     {
         static int Seed(int x, int y, int n) => (int)(LosCocos.Juguetes.ToyHash.Hash(x, y, 17) % (uint)n);
+
+        /// <summary>1 on land, 0 on water; outside the map, the nearest tile on the edge.</summary>
+        public static float LandAt(ushort[,] map, int x, int y)
+        {
+            x = x < 0 ? 0 : x >= WORLD_W ? WORLD_W - 1 : x;
+            y = y < 0 ? 0 : y >= WORLD_H ? WORLD_H - 1 : y;
+            return IsWater(map[x, y] & LOMASK) ? 0f : 1f;
+        }
+
+        /// <summary>Bare land (grass, trees) or open water: ground the rounded coast may reshape.</summary>
+        public static bool Natural(in TileDesc d) =>
+            d.m1 == 0 && d.m2 == 0 && d.fx == TileFx.None &&
+            (d.ground == Ground.Water ? d.m0 == 0 : d.ground == Ground.Grass && (d.m0 == 0 || (d.m0 >> 16) == ToyModels.Trees));
 
         static int Tile(ushort[,] map, int x, int y) =>
             x < 0 || y < 0 || x >= WORLD_W || y >= WORLD_H ? -1 : map[x, y] & LOMASK;
@@ -93,6 +108,20 @@ namespace ClassicCity.Skins.Toy
                 if (IsWaterAt(map, x, y + 1)) w |= 4;
                 if (IsWaterAt(map, x - 1, y)) w |= 8;
                 d.waterEdges = (byte)w;
+            }
+            {
+                // Which of the 8 neighbours are of the other kind (water next to land, land next to water):
+                // the rounded coast drawn on this tile depends on all of them.
+                bool water = d.ground == Ground.Water;
+                int k = 0, bit = 1;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        if (IsWaterAt(map, x + dx, y + dy) != water && Tile(map, x + dx, y + dy) >= 0) k |= bit;
+                        bit <<= 1;
+                    }
+                d.coast = (byte)k;
             }
 
             if (t == DIRT || (t >= WATER_LOW && t <= WATER_HIGH) || (t >= FLOOD && t <= LASTFLOOD)) return;

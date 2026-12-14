@@ -120,6 +120,18 @@ namespace ClassicCity.Skins.Toy
                 i.Add(k); i.Add(k + 1); i.Add(k + 2); i.Add(k); i.Add(k + 2); i.Add(k + 3);
             }
 
+            /// <summary>A flat-shaded triangle facing up, whatever order its corners come in.</summary>
+            public void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                var normal = Vector3.Cross(b - a, c - a);
+                if (normal.y < 0) { var t = b; b = c; c = t; normal = -normal; }
+                normal.Normalize();
+                int k = v.Count;
+                v.Add(a); v.Add(b); v.Add(c);
+                n.Add(normal); n.Add(normal); n.Add(normal);
+                i.Add(k); i.Add(k + 1); i.Add(k + 2);
+            }
+
             public void Clear() { v.Clear(); n.Clear(); i.Clear(); }
         }
 
@@ -132,6 +144,7 @@ namespace ClassicCity.Skins.Toy
             Ground.Plaza => "Plaza",
             Ground.Stone => "Concrete",
             Ground.Lawn => "ParkLawn",
+            Ground.Sand => "Sand",
             _ => "Grass",
         };
 
@@ -158,8 +171,18 @@ namespace ClassicCity.Skins.Toy
                     ToyTiles.Describe(map, x, y, ref d);
                     float x0 = x, x1 = x + 1, z0 = -y, z1 = -(y + 1);
                     float gy = d.ground == Ground.Water ? WaterY : 0f;
-                    G(d.ground).Quad(new Vector3(x0, gy, z1), new Vector3(x0, gy, z0), new Vector3(x1, gy, z0), new Vector3(x1, gy, z1), Vector3.up);
-                    if (d.waterEdges != 0) Skirts(G(Ground.Ripio), d.waterEdges, x0, x1, z0, z1, 0f, WaterY);
+                    if (d.coast != 0 && ToyTiles.Natural(d))
+                    {
+                        // Coast on bare ground: water everywhere, and a rounded beach rising out of it.
+                        G(Ground.Water).Quad(new Vector3(x0, WaterY, z1), new Vector3(x0, WaterY, z0), new Vector3(x1, WaterY, z0), new Vector3(x1, WaterY, z1), Vector3.up);
+                        Shore(map, x, y);
+                    }
+                    else
+                    {
+                        G(d.ground).Quad(new Vector3(x0, gy, z1), new Vector3(x0, gy, z0), new Vector3(x1, gy, z0), new Vector3(x1, gy, z1), Vector3.up);
+                        if (d.waterEdges != 0) Skirts(G(Ground.Ripio), d.waterEdges, x0, x1, z0, z1, 0f, WaterY);
+                        if (d.coast != 0 && d.ground != Ground.Water) BuiltShoreSides(map, x, y, x0, x1, z0, z1);
+                    }
                     int border = (y == 0 ? 1 : 0) | (x == Micropolis.WORLD_W - 1 ? 2 : 0) | (y == Micropolis.WORLD_H - 1 ? 4 : 0) | (x == 0 ? 8 : 0);
                     if (border != 0) Skirts(G(Ground.Soil), border, x0, x1, z0, z1, gy, SoilTop);
 
@@ -168,7 +191,7 @@ namespace ClassicCity.Skins.Toy
                         Stamp(ToyModels.Get(d.m0), Matrix4x4.TRS(centre + new Vector3(d.ox, 0, d.oz), Quaternion.Euler(0, d.rot0 * 90f, 0), Vector3.one), d.m0);
                     if (d.m1 != 0) Stamp(ToyModels.Get(d.m1), Matrix4x4.Translate(centre), d.m1);
                     if (d.m2 != 0) Stamp(ToyModels.Get(d.m2), Matrix4x4.Translate(centre), d.m2);
-                    if (d.fx != TileFx.None) chunkFx.Add(new ToyEffects.Fx { x = x, y = y, kind = d.fx, ox = d.ox, oz = d.oz, rot = d.rot0 });
+                    if (d.fx != TileFx.None) chunkFx.Add(new ToyEffects.Fx { x = x, y = y, kind = d.fx, ox = d.ox, oz = d.oz, rot = d.rot0, top = d.m0 != 0 ? ToyModels.Top(d.m0) : 0f });
                 }
 
             foreach (var kv in ground)
@@ -227,6 +250,128 @@ namespace ClassicCity.Skins.Toy
             }
             foreach (var p in t.parts)
                 List(p.material, p.castShadows).Add(new CombineInstance { mesh = p.mesh, transform = at * p.matrix });
+        }
+
+        // ------------------------------------------------------------ rounded coast
+
+        const int ShoreSteps = 5;
+        const float BeachTop = 0.64f, GrassFrom = 0.7f, ShoreLine = 0.44f;
+        readonly float[] shoreS = new float[(ShoreSteps + 1) * (ShoreSteps + 1)];
+        readonly Vector3[] shoreP = new Vector3[(ShoreSteps + 1) * (ShoreSteps + 1)];
+        readonly List<Vector3> above = new List<Vector3>(), below = new List<Vector3>();
+
+        /// <summary>
+        /// How much "land" there is at a point: tile centres are 1 (land) or 0 (water), smoothly blended between
+        /// them. The coast is where it crosses <see cref="ShoreLine"/> (a bit under one half, so the beach
+        /// reaches a little into the water and the trees near a corner stay dry); corners and staircases come
+        /// out rounded.
+        /// </summary>
+        static float Landness(ushort[,] map, float fx, float fy)
+        {
+            // Quadratic B-spline over tile centres: a straight shore stays on the tile edge (one half there),
+            // while steps and corners are smoothed over three tiles.
+            float gx = fx - 0.5f, gy = fy - 0.5f;
+            int i0 = Mathf.RoundToInt(gx), j0 = Mathf.RoundToInt(gy);
+            float sum = 0f;
+            for (int dj = -1; dj <= 1; dj++)
+            {
+                float wy = B2(gy - (j0 + dj));
+                if (wy <= 0f) continue;
+                for (int di = -1; di <= 1; di++)
+                {
+                    float wx = B2(gx - (i0 + di));
+                    if (wx > 0f) sum += wx * wy * ToyTiles.LandAt(map, i0 + di, j0 + dj);
+                }
+            }
+            return sum;
+        }
+
+        static float B2(float d)
+        {
+            d = Mathf.Abs(d);
+            if (d < 0.5f) return 0.75f - d * d;
+            if (d < 1.5f) { float e = 1.5f - d; return 0.5f * e * e; }
+            return 0f;
+        }
+
+        /// <summary>Flat land, then a sandy slope down into the water.</summary>
+        static float ShoreHeight(float s)
+        {
+            if (s >= BeachTop) return 0f;
+            if (s >= ShoreLine) return Mathf.Lerp(WaterY, 0f, (s - ShoreLine) / (BeachTop - ShoreLine));
+            return WaterY - (ShoreLine - s) * 0.12f;
+        }
+
+        void Shore(ushort[,] map, int x, int y)
+        {
+            const int N = ShoreSteps, R = ShoreSteps + 1;
+            for (int j = 0; j <= N; j++)
+                for (int i = 0; i <= N; i++)
+                {
+                    float fx = x + (float)i / N, fy = y + (float)j / N;
+                    float s = Landness(map, fx, fy);
+                    shoreS[j * R + i] = s;
+                    shoreP[j * R + i] = new Vector3(fx, ShoreHeight(s), -fy);
+                }
+            for (int j = 0; j < N; j++)
+                for (int i = 0; i < N; i++)
+                {
+                    int a = j * R + i, b = a + 1, c = a + R + 1, d = a + R;
+                    ShoreTri(a, b, c);
+                    ShoreTri(a, c, d);
+                }
+        }
+
+        /// <summary>One triangle of beach: grass above the line, sand below it; nothing if all of it is under water.</summary>
+        void ShoreTri(int ia, int ib, int ic)
+        {
+            float sa = shoreS[ia], sb = shoreS[ib], sc = shoreS[ic];
+            const float under = ShoreLine - 0.04f;
+            if (sa < under && sb < under && sc < under) return;
+            above.Clear(); below.Clear();
+            Clip(ia, ib); Clip(ib, ic); Clip(ic, ia);
+            Fan(G(Ground.Grass), above);
+            Fan(G(Ground.Sand), below);
+        }
+
+        void Clip(int i, int j)
+        {
+            float si = shoreS[i], sj = shoreS[j];
+            Vector3 pi = shoreP[i], pj = shoreP[j];
+            (si >= GrassFrom ? above : below).Add(pi);
+            if ((si >= GrassFrom) != (sj >= GrassFrom))
+            {
+                var q = Vector3.Lerp(pi, pj, (GrassFrom - si) / (sj - si));
+                above.Add(q);
+                below.Add(q);
+            }
+        }
+
+        static void Fan(GroundMesh g, List<Vector3> poly)
+        {
+            for (int k = 1; k + 1 < poly.Count; k++) g.Tri(poly[0], poly[k], poly[k + 1]);
+        }
+
+        /// <summary>
+        /// A road or building on the coast stays on its square: where its bare neighbour's beach slopes down
+        /// beside it, a little wall of earth closes the gap.
+        /// </summary>
+        void BuiltShoreSides(ushort[,] map, int x, int y, float x0, float x1, float z0, float z1)
+        {
+            int edges = 0;
+            if (BeachAt(map, x, y - 1)) edges |= 1;
+            if (BeachAt(map, x + 1, y)) edges |= 2;
+            if (BeachAt(map, x, y + 1)) edges |= 4;
+            if (BeachAt(map, x - 1, y)) edges |= 8;
+            if (edges != 0) Skirts(G(Ground.Sand), edges, x0, x1, z0, z1, 0f, WaterY);
+        }
+
+        static bool BeachAt(ushort[,] map, int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= Micropolis.WORLD_W || y >= Micropolis.WORLD_H) return false;
+            var n = new TileDesc();
+            ToyTiles.Describe(map, x, y, ref n);
+            return n.ground != Ground.Water && n.coast != 0 && ToyTiles.Natural(n);
         }
 
         static void Skirts(GroundMesh g, int edges, float x0, float x1, float z0, float z1, float top, float bottom)

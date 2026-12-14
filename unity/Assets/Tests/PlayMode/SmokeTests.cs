@@ -165,7 +165,57 @@ namespace ClassicCity.Tests
             yield return Capture("toy-new.png");
             Debug.Log("[Smoke] " + ClassicCity.Skins.Toy.ToyMapView.LastStats);
 
+            // The beach up close: a rounded coast, sand sloping into the water.
+            var coast = FindCoast(host.Sim);
+            shell.Cam.orthographicSize = 4;
+            shell.Input.CenterOn(coast.x, coast.y);
+            for (int i = 0; i < 3; i++) yield return null;
+            yield return Capture("toy-coast.png");
+
+            // Zones with no power line: each one shows the lightning bolt above it.
+            int zoned = 0;
+            for (int y = 30; y < 80 && zoned < 3; y += 4)
+                for (int x = 20; x < 100 && zoned < 3; x += 4)
+                {
+                    bool clear = true;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                            if ((host.Sim.map[x + dx, y + dy] & Micropolis.LOMASK) >= Micropolis.WATER_LOW &&
+                                (host.Sim.map[x + dx, y + dy] & Micropolis.LOMASK) <= Micropolis.WATER_HIGH) clear = false;
+                    if (!clear) continue;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++) host.ApplyTool(EditingTool.TOOL_BULLDOZER, x + dx, y + dy);
+                    var zone = zoned == 1 ? EditingTool.TOOL_COMMERCIAL : EditingTool.TOOL_RESIDENTIAL;
+                    if (host.ApplyTool(zone, x, y) == ToolResult.TOOLRESULT_OK && ++zoned == 1) { noPowerX = x; noPowerY = y; }
+                    x += 4;
+                }
+            Assert.Greater(zoned, 0, "could not place a zone");
+            host.SetSpeed(3);
+            for (int i = 0; i < 60; i++) yield return null;
+            shell.Cam.orthographicSize = 6;
+            shell.Input.CenterOn(noPowerX + 3, noPowerY);
+            yield return Capture("toy-no-power.png");
+
             shell.UseSkin("Clásico");
+        }
+
+        int noPowerX, noPowerY;
+
+        /// <summary>A land tile with water around it in a staircase (several directions): the hardest coast to draw.</summary>
+        static Vector2Int FindCoast(Micropolis sim)
+        {
+            bool W(int x, int y) { int t = sim.map[x, y] & Micropolis.LOMASK; return t >= Micropolis.WATER_LOW && t <= Micropolis.WATER_HIGH; }
+            var best = new Vector2Int(60, 50);
+            int bestScore = -1;
+            for (int y = 8; y < Micropolis.WORLD_H - 8; y++)
+                for (int x = 8; x < Micropolis.WORLD_W - 8; x++)
+                {
+                    int water = 0;
+                    for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) if (W(x + dx, y + dy)) water++;
+                    int score = 49 - System.Math.Abs(water - 24) * 2; // about half water
+                    if (score > bestScore) { bestScore = score; best = new Vector2Int(x, y); }
+                }
+            return best;
         }
 
         /// <summary>

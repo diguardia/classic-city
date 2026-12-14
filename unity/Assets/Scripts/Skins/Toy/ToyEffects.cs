@@ -15,6 +15,8 @@ namespace ClassicCity.Skins.Toy
             public TileFx kind;
             public float ox, oz;
             public byte rot;
+            /// <summary>Height of the model on the tile, so the "no power" bolt floats above its roof.</summary>
+            public float top;
         }
 
         sealed class Live
@@ -68,12 +70,14 @@ namespace ClassicCity.Skins.Toy
             {
                 case TileFx.Smoke: centre += rot * new Vector3(0.9f, 2.0f, -0.85f); break;
                 case TileFx.BigSmoke: centre += new Vector3(-0.85f, 3.4f, 0.7f); break;
-                case TileFx.NoPower: centre += new Vector3(0, 2.3f, 0); break;
+                case TileFx.NoPower: centre += new Vector3(0, NoPowerY(f), 0); break;
             }
             l.root.localPosition = centre;
             l.root.gameObject.SetActive(true);
             return l;
         }
+
+        static float NoPowerY(Fx f) => f.top + 0.9f;
 
         Live Create(TileFx kind)
         {
@@ -99,10 +103,13 @@ namespace ClassicCity.Skins.Toy
                 default:
                     l.root = ToyKit.Live("NoPower", transform, (p, t) =>
                     {
+                        // A yellow bolt on a dark disc, big enough to spot from far away.
+                        p.Cylinder("Badge", t, "Coal", new Vector3(0, -0.2f, 0), 0.2f, 0.03f, 16, false);
                         p.BoxAt("Bolt", t, "Bolt", new Vector3(0.05f, 0.22f, 0), new Vector3(0.1f, 0.3f, 0.06f), 0.02f, Quaternion.Euler(0, 45, -25f), false);
                         p.BoxAt("Bolt", t, "Bolt", new Vector3(0, 0.08f, 0), new Vector3(0.22f, 0.07f, 0.06f), 0.02f, Quaternion.Euler(0, 45, 0), false);
                         p.BoxAt("Bolt", t, "Bolt", new Vector3(-0.05f, -0.08f, 0), new Vector3(0.1f, 0.3f, 0.06f), 0.02f, Quaternion.Euler(0, 45, -25f), false);
                     });
+                    l.root.localScale = Vector3.one * 2.2f;
                     break;
             }
             l.parts = new Transform[l.root.childCount];
@@ -190,7 +197,7 @@ namespace ClassicCity.Skins.Toy
                         case TileFx.NoPower:
                             l.root.localRotation = Quaternion.Euler(0, t * 60f, 0);
                             var p = l.root.localPosition;
-                            l.root.localPosition = new Vector3(p.x, 2.3f + Mathf.Sin(t * 3f) * 0.12f, p.z);
+                            l.root.localPosition = new Vector3(p.x, NoPowerY(l.fx) + Mathf.Sin(t * 3f) * 0.15f, p.z);
                             break;
                     }
                 }

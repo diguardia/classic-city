@@ -33,6 +33,7 @@ namespace ClassicCity.Skins.Toy
         static readonly Dictionary<string, string> extraColors = new Dictionary<string, string>
         {
             { "WaterDeep", "#6CC3DF" },
+            { "Sand", "#F1DCA2" },
             { "Asphalt", "#8A8FA3" },
             { "Skin", "#E8B48C" },
             { "Rail", "#8E96A3" },

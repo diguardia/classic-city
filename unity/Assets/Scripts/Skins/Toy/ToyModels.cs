@@ -33,7 +33,27 @@ namespace ClassicCity.Skins.Toy
             return t;
         }
 
-        public static void ClearCache() => cache.Clear();
+        public static void ClearCache() { cache.Clear(); tops.Clear(); }
+
+        static readonly Dictionary<int, float> tops = new Dictionary<int, float>();
+
+        /// <summary>Highest point of a model (its roof), in tile units.</summary>
+        public static float Top(int id)
+        {
+            if (tops.TryGetValue(id, out var top)) return top;
+            top = 0f;
+            foreach (var part in Get(id).parts)
+            {
+                var b = part.mesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    top = Mathf.Max(top, part.matrix.MultiplyPoint3x4(c).y);
+                }
+            }
+            tops[id] = top;
+            return top;
+        }
 
         static void Build(ToyParts p, Transform t, int kind, int v)
         {
