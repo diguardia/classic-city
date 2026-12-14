@@ -9,6 +9,7 @@ Port a Unity (Android) del simulador de ciudades Micropolis (GPL‑3), la versi�
 | Clásica | De la casa |
 |---|---|
 | ![Clásica](docs/images/classic-tokyo.png) | ![Juguete](docs/images/toy-tokyo.png) |
+| ![Mapa de contaminación](docs/images/classic-overlay-pollution.png) | ![Gráficos](docs/images/toy-graphs.png) |
 
 ## Cómo se trabaja
 
@@ -18,7 +19,9 @@ Port a Unity (Android) del simulador de ciudades Micropolis (GPL‑3), la versi�
   `node tools/golden/gen.mjs`, ver `tools/golden/README.md`).
 - Pruebas de juego y capturas: Test Runner → PlayMode (las capturas quedan en `docs/images`).
 - APK de prueba: `Unity.exe -batchmode -quit -projectPath unity -buildTarget Android -executeMethod ClassicCity.EditorTools.BuildScript.BuildAndroidDev`
-  → `Builds/Android/ClassicCity-dev.apk`.
+  → `Builds/Android/ClassicCity-dev.apk`. Ese APK de prueba trae ayudas para medir sin tocar el teléfono
+  (no se guarda nada mientras tanto): `adb shell am start -n com.loscocos.classiccity/com.unity3d.player.UnityPlayerGameActivity -e city haight -e zoom 7 -e speed 3`
+  y `adb logcat -s Unity` muestra los cuadros por segundo cada 10 s.
 - El kit de la casa está copiado en `unity/Packages/com.loscocos.juguetes` (MIT) para que el código fuente
   publicado esté completo; se actualiza copiando una versión nueva del repo `juguetes`.
 - Código de referencia (solo lectura, no se compila): `reference/MicropolisCore` (motor C++ actual, commit

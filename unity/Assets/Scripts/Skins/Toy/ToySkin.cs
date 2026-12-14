@@ -30,6 +30,8 @@ namespace ClassicCity.Skins.Toy
 
         public ToySkin(GameShell shell) => this.shell = shell;
 
+        const float OverlayHeight = 6f; // above the tallest tower; the camera always sits farther back than this
+
         public void Attach(SimHost host, MapInput input, Camera cam, Transform root)
         {
             this.host = host;
@@ -82,6 +84,16 @@ namespace ClassicCity.Skins.Toy
             spritesGo.transform.SetParent(root, false);
             sprites = spritesGo.AddComponent<ToySpriteView>();
             sprites.Init(host.Sim);
+
+            var trafficGo = new GameObject("ToyTraffic");
+            trafficGo.transform.SetParent(root, false);
+            trafficGo.AddComponent<ToyTraffic>().Init(host, () => focus, () => cam.orthographicSize * 2.2f + 2f);
+
+            // The information map floats above the tallest building but is slid back along the view direction,
+            // so with the orthographic camera it lands exactly on top of the ground it describes.
+            Vector3 towardCamera = -(Quaternion.Euler(Pitch, Yaw, 0) * Vector3.forward);
+            Vector3 lift = towardCamera * (OverlayHeight / towardCamera.y);
+            OverlayView.Create(root, host, lift, Vector3.right, Vector3.back);
 
             preview = BuildPreview(root);
             input.PreviewChanged += OnPreview;

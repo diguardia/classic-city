@@ -103,6 +103,10 @@ namespace ClassicCity.Tests
             shell.Cam.orthographicSize = 40;
             yield return Capture("classic-haight-far.png");
 
+            host.SetOverlay(OverlayKind.Pollution);
+            yield return Capture("classic-overlay-pollution.png");
+            host.SetOverlay(OverlayKind.None);
+
             host.LoadScenario(Scenario.SC_TOKYO, "Tokio");
             for (int i = 0; i < 60; i++) yield return null;
             shell.Cam.orthographicSize = 22;
@@ -119,11 +123,23 @@ namespace ClassicCity.Tests
 
             host.LoadBundledCity("haight", "Haight");
             host.SetSpeed(4);
-            for (int i = 0; i < 60; i++) yield return null;
+            // Real seconds, not frames: traffic builds up with the simulation and the cars come in by the second.
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 6f) yield return null;
             shell.Input.CenterOn(60, 50);
             shell.Cam.orthographicSize = 7;
             shell.Input.CenterOn(60, 50);
             yield return Capture("toy-haight.png");
+
+            // Information map and the graphs window, in the house look.
+            host.SetOverlay(OverlayKind.Traffic);
+            yield return null;
+            yield return Capture("toy-overlay-traffic.png");
+            host.SetOverlay(OverlayKind.None);
+            var hud = Object.FindAnyObjectByType<ClassicCity.Skins.CityHud>();
+            hud.ShowGraphs();
+            yield return Capture("toy-graphs.png");
+            hud.CloseModal();
 
             // Touch picking in the isometric view: the middle of the screen is the cell we centred on.
             var picked = shell.Input.CellPicker(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
@@ -147,6 +163,80 @@ namespace ClassicCity.Tests
             Debug.Log("[Smoke] " + ClassicCity.Skins.Toy.ToyMapView.LastStats);
 
             shell.UseSkin("Clásico");
+        }
+
+        /// <summary>
+        /// A whole scenario from start to the verdict, through the real game: a scripted player builds a
+        /// powered block, the simulation runs flat out (many ticks a frame) with the HUD, the views, the
+        /// information maps and the graphs alive, until the engine declares the scenario won or lost.
+        /// Any exception or error logged on the way fails the test.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ScenarioPlaysToTheEnd()
+        {
+            yield return LoadGame();
+            var host = shell.Host;
+            shell.UseSkin("Juguete");
+            bool won = false, lost = false;
+            host.Events.Won += () => won = true;
+            host.Events.Lost += () => lost = true;
+
+            host.LoadScenario(Scenario.SC_DULLSVILLE, "Dullsville");
+            host.SetSpeed(0); // the test drives the clock
+            host.Sim.setAutoBudget(true);
+            host.Sim.setEnableDisasters(false);
+            int built = BuildBlock(host);
+            Debug.Log($"[Smoke] scripted player built {built} things");
+            Assert.Greater(built, 0, "the scripted player should be able to build");
+
+            yield return null; // the previous skin's HUD is destroyed at the end of the frame
+            var hud = Object.FindAnyObjectByType<ClassicCity.Skins.CityHud>();
+            int start = host.Sim.cityTime, lastYear = host.Sim.cityYear;
+            var overlays = MapOverlays.All;
+            int frame = 0;
+            const int MaxCityTime = 48 * 40; // the scenario lasts 30 years; leave room
+            while (!won && !lost && host.Sim.cityTime - start < MaxCityTime)
+            {
+                for (int k = 0; k < 64; k++) host.Sim.simTick();
+                host.Sim.animateTiles();
+                if (host.Sim.cityYear != lastYear)
+                {
+                    lastYear = host.Sim.cityYear;
+                    host.SetOverlay(overlays[lastYear % overlays.Length]);
+                    if (lastYear % 5 == 0) { hud.ShowGraphs(); }
+                    else hud.CloseModal();
+                }
+                frame++;
+                yield return null;
+            }
+            host.SetOverlay(OverlayKind.None);
+            Debug.Log($"[Smoke] Dullsville ended in {host.Sim.cityYear} after {frame} frames: won={won} lost={lost}, pop {host.Sim.cityPop}, class {host.Sim.cityClass}");
+            Assert.IsTrue(won || lost, "the scenario should reach its verdict within 40 years");
+            yield return null;
+            shell.UseSkin("Clásico");
+        }
+
+        /// <summary>A coal plant, a road grid and some zones on the first clear patch found.</summary>
+        static int BuildBlock(SimHost host)
+        {
+            for (int oy = 10; oy < 90; oy += 6)
+                for (int ox = 10; ox < 100; ox += 6)
+                {
+                    if (host.ApplyTool(EditingTool.TOOL_COALPOWER, ox + 1, oy + 1) != ToolResult.TOOLRESULT_OK) continue;
+                    int built = 1;
+                    for (int x = ox - 1; x <= ox + 14; x++)
+                    {
+                        if (host.ApplyTool(EditingTool.TOOL_ROAD, x, oy + 4) == ToolResult.TOOLRESULT_OK) built++;
+                        if (host.ApplyTool(EditingTool.TOOL_ROAD, x, oy + 8) == ToolResult.TOOLRESULT_OK) built++;
+                    }
+                    EditingTool[] zones = { EditingTool.TOOL_RESIDENTIAL, EditingTool.TOOL_COMMERCIAL, EditingTool.TOOL_INDUSTRIAL, EditingTool.TOOL_RESIDENTIAL };
+                    for (int i = 0; i < zones.Length; i++)
+                        if (host.ApplyTool(zones[i], ox + 4 + i * 3, oy + 6) == ToolResult.TOOLRESULT_OK) built++;
+                    for (int x = ox + 3; x <= ox + 4; x++)
+                        if (host.ApplyTool(EditingTool.TOOL_WIRE, x, oy + 2) == ToolResult.TOOLRESULT_OK) built++;
+                    return built;
+                }
+            return 0;
         }
 
         IEnumerator Capture(string file)

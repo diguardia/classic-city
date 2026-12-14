@@ -29,6 +29,8 @@ namespace ClassicCity.EditorTools
             PlayerSettings.Android.targetArchitectures = release
                 ? AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7 : AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = release;
+            // Test APKs get the measuring helpers (launch options, fps log); store builds never do.
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, release ? "" : "CLASSICCITY_DEVTOOLS");
 
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Android"));
             Directory.CreateDirectory(dir);

@@ -25,6 +25,17 @@ namespace ClassicCity.Game
         public event Action CityReset;
         public event Action<int> SpeedChanged;
 
+        /// <summary>Information map laid over the city (none by default). Presentation only.</summary>
+        public OverlayKind Overlay { get; private set; }
+        public event Action<OverlayKind> OverlayChanged;
+
+        public void SetOverlay(OverlayKind kind)
+        {
+            if (kind == Overlay) return;
+            Overlay = kind;
+            OverlayChanged?.Invoke(kind);
+        }
+
         float accumulator;
         float autosaveTimer;
         const float AutosaveSeconds = 60f;
@@ -131,8 +142,12 @@ namespace ClassicCity.Game
 
         public bool HasSave => File.Exists(SavePath);
 
+        /// <summary>Off only while measuring on a phone with another city loaded (see GameShell).</summary>
+        public bool SavingEnabled { get; set; } = true;
+
         public void Save()
         {
+            if (!SavingEnabled) return;
             autosaveTimer = 0;
             if (Sim == null || Sim.map == null) return;
             try

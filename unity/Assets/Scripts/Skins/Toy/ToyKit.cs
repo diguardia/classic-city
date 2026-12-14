@@ -34,6 +34,7 @@ namespace ClassicCity.Skins.Toy
         {
             { "WaterDeep", "#6CC3DF" },
             { "Asphalt", "#8A8FA3" },
+            { "Skin", "#E8B48C" },
             { "Rail", "#8E96A3" },
             { "Concrete", "#E4DDD2" },
             { "Glass", "#9FCFEA" },

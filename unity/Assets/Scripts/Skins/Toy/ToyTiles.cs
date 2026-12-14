@@ -46,7 +46,7 @@ namespace ClassicCity.Skins.Toy
             (t >= WATER_LOW && t <= WATER_HIGH) || (t >= FLOOD && t <= LASTFLOOD) || IsBridge(t) ||
             t == HPOWER || t == VPOWER || t == HRAIL || t == VRAIL;
 
-        static bool IsBridge(int t) =>
+        public static bool IsBridge(int t) =>
             (t >= ROADBASE && t <= LASTROAD && RoadShape(t) is 0 or 1 or 15) || (t >= HBRDG0 && t <= HBRDG3) || (t >= VBRDG0 && t <= VBRDG3);
 
         static int RoadShape(int t) => (t - ROADBASE) % 16;
@@ -121,11 +121,7 @@ namespace ClassicCity.Skins.Toy
                     if (mask == 0) mask = (t >= ROADBASE && t <= LASTROAD && RoadShape(t) is 3 or 14) ? 5 : 10;
                     d.ground = Ground.Road;
                     d.m0 = ToyModels.Id(ToyModels.Road, mask | (power ? 16 : 0));
-                    if (t >= LTRFBASE && t <= LASTROAD && (mask == 5 || mask == 10))
-                    {
-                        int count = t >= HTRFBASE ? 2 + Seed(x, y, 2) : 1;
-                        d.m2 = ToyModels.Id(ToyModels.Cars, (mask == 5 ? 1 : 0) | (count << 1) | (Seed(x + 7, y, 4) << 3));
-                    }
+                    // Traffic is drawn live by ToyTraffic (cars that drive), not stamped into the map.
                 }
                 if (rail)
                 {

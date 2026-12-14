@@ -78,6 +78,61 @@ namespace ClassicCity.Game
             Screen.fullScreen = true;
         }
 
+        // Test APKs (CLASSICCITY_DEVTOOLS) log how smooth the game runs (adb logcat -s Unity), every 10 seconds.
+        float fpsWindow, fpsWorst;
+        int fpsFrames;
+
+        void Update()
+        {
+#if !CLASSICCITY_DEVTOOLS
+            return;
+#else
+            if (Application.isEditor) return;
+            float dt = Time.unscaledDeltaTime;
+            fpsWindow += dt;
+            fpsFrames++;
+            fpsWorst = Mathf.Max(fpsWorst, dt);
+            if (fpsWindow < 10f) return;
+            Debug.Log($"[ClassicCity] fps {fpsFrames / fpsWindow:0.0}, peor cuadro {fpsWorst * 1000f:0} ms, ciudad {Host.Sim.cityName}, zoom {Cam.orthographicSize:0.0}");
+            fpsWindow = fpsWorst = 0;
+            fpsFrames = 0;
+#endif
+        }
+
+        /// <summary>
+        /// Test APKs (CLASSICCITY_DEVTOOLS) on Android only: start on a given city and view, for measuring on a phone without
+        /// touching it, e.g. <c>adb shell am start -n com.loscocos.classiccity/com.unity3d.player.UnityPlayerGameActivity
+        /// -e city haight -e zoom 7 -e speed 4</c>.
+        /// </summary>
+        void DevLaunchOptions()
+        {
+#if CLASSICCITY_DEVTOOLS
+            if (Application.platform != RuntimePlatform.Android) return;
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var intent = activity.Call<AndroidJavaObject>("getIntent");
+                string Extra(string key) => intent.Call<string>("getStringExtra", key);
+                string city = Extra("city");
+                // Measuring must never touch the player's own city: no saving at all in this session.
+                if (!string.IsNullOrEmpty(city)) Host.SavingEnabled = false;
+                if (!string.IsNullOrEmpty(city)) Host.LoadBundledCity(city, city.Substring(0, 1).ToUpper() + city.Substring(1));
+                if (float.TryParse(Extra("zoom"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float zoom))
+                {
+                    Cam.orthographicSize = zoom;
+                    Input.CenterOn(Micropolis.WORLD_W / 2, Micropolis.WORLD_H / 2);
+                }
+                if (int.TryParse(Extra("speed"), out int speed)) Host.SetSpeed(speed);
+                Debug.Log($"[ClassicCity] dev launch: city={city} zoom={Cam.orthographicSize} speed={Host.SpeedIndex}");
+            }
+            catch (System.Exception e)
+            {
+                Debug.Log("[ClassicCity] dev launch options unavailable: " + e.Message);
+            }
+#endif
+        }
+
         void OnApplicationFocus(bool focused)
         {
             if (focused) Immersive();
@@ -91,6 +146,7 @@ namespace ClassicCity.Game
             if (!Host.LoadSave())
                 Host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), GameLevel.LEVEL_EASY, "Nueva ciudad");
             Debug.Log("[ClassicCity] city ready");
+            DevLaunchOptions();
         }
 
         public string SkinName => skinNames[skinIndex];

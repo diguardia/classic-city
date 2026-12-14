@@ -149,7 +149,7 @@ Aplica `juguetes/Documentation~/BRAND.md`:
 | Licencia del kit dentro de un APK GPL | Decidirlo antes de la fase 4 (ver §1). |
 | Interfaz del original pensada para mouse | La skin clásica mantiene el look pero con los controles táctiles de la fase 3. |
 
-## 6. Decisiones (2026-12-14, Christian aceptó las recomendaciones)
+## 6. Decisiones (2026-12-14)
 
 1. Nombre: **Classic City**. Créditos: "Basado en Micropolis (GPL‑3), originalmente SimCity de Will Wright / Maxis".
 2. Kit `juguetes`: se publicará con una licencia compatible con GPL (MIT) antes de la fase 4. Hasta entonces no se
@@ -161,9 +161,9 @@ Aplica `juguetes/Documentation~/BRAND.md`:
 | Fase | Estado |
 |---|---|
 | 1 Referencia | Hecha. |
-| 2 Port + skin clásica | Motor portado completo a C# (`unity/Assets/Scripts/Sim`, ~12k líneas), idéntico al WASM: 38 casos golden en verde (32 ciudades × 600 ticks, dos mapas generados, una ciudad construida con todas las herramientas × 800 ticks, Tokio y Kobe × 4.000 ticks). Skin clásica jugable: herramientas, presupuesto, evaluación, consulta, escenarios, ciudades de ejemplo, desastres, guardado automático. Falta: gráficos históricos y mapas de superposición (población, tránsito, contaminación...). |
+| 2 Port + skin clásica | Motor portado completo a C# (`unity/Assets/Scripts/Sim`, ~12k líneas), idéntico al WASM: 38 casos golden en verde (32 ciudades × 600 ticks, dos mapas generados, una ciudad construida con todas las herramientas × 800 ticks, Tokio y Kobe × 4.000 ticks). Skin clásica jugable: herramientas, presupuesto, evaluación, consulta, escenarios, ciudades de ejemplo, desastres, guardado automático, gráficos históricos (10 y 120 años) y mapas de información (densidad, tránsito, contaminación, delito, valor del suelo, crecimiento, bomberos, policía, luz). Prueba de punta a punta: Dullsville se juega entero (1900–1930) hasta el veredicto del motor. |
 | 3 Android | APK de prueba IL2CPP ARM64 (`Builds/Android/ClassicCity-dev.apk`, ~22 MB) generado por `BuildScript.BuildAndroidDev`. Falta probarlo en un teléfono y armar la firma de release y `tools/publish.ps1`. |
-| 4 Skin de la casa | Jugable y por defecto ("Juguete"; la clásica se elige en Menú → Cambiar aspecto). Kit con licencia MIT e incluido como paquete embebido en `unity/Packages/com.loscocos.juguetes` (copia de juguetes 0.3.2). Mapa por bloques de 20×20 combinados por material (no `RenderMeshInstanced`: menos draw calls), modelos propios por código, fuego/humo/sin luz animados, vehículos y desastres de juguete, íconos fotografiados de los modelos, sonidos sintetizados. Falta: "pop" al cambiar un tile, autitos circulando (hoy son estáticos según el tránsito), gente, escenarios cordobeses, medir rendimiento en un teléfono. |
+| 4 Skin de la casa | Jugable y por defecto ("Juguete"; la clásica se elige en Menú → Cambiar aspecto). Kit con licencia MIT e incluido como paquete embebido en `unity/Packages/com.loscocos.juguetes` (copia de juguetes 0.3.2). Mapa por bloques de 20×20 combinados por material (no `RenderMeshInstanced`: menos draw calls), modelos propios por código, fuego/humo/sin luz animados, vehículos y desastres de juguete, íconos fotografiados de los modelos, sonidos sintetizados. Autitos que circulan por la derecha y vecinos en las veredas, cuántos según los mapas de tránsito y densidad del motor, alrededor de lo que mira la cámara; nubecita de arcilla cuando cambia un edificio. Falta: escenarios cordobeses. |
 
 Notas de diseño que cambiaron respecto de §4:
 - Los árboles y autos del mapa son versiones low-poly con las siluetas y colores del kit: los del kit, multiplicados por miles, llevaban una ciudad densa a 6 M de vértices. Hoy Haight (la más densa) son ~1,7 M en total, de los que se ve una parte.

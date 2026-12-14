@@ -40,6 +40,8 @@ namespace ClassicCity.Skins.Classic
             spritesGo.transform.SetParent(root, false);
             spritesGo.AddComponent<ClassicSpriteView>().Init(host.Sim);
 
+            OverlayView.Create(root, host, new Vector3(0, 0, -0.5f), Vector3.right, Vector3.down, 5); // under the sprites (10) and the HUD
+
             preview = BuildPreview(root);
             input.PreviewChanged += OnPreview;
 

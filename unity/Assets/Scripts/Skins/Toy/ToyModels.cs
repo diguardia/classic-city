@@ -650,6 +650,26 @@ namespace ClassicCity.Skins.Toy
                     new Vector3(0.22f, 0.12f, 0.1f), 0.02f, Quaternion.Euler(0, H01(seed, i + 7) * 180f, 0));
         }
 
+        public static readonly string[] CarColors = { "CarRed", "CarBlue", "CarCream", "FititoSky", "FititoMint", "PickupGreen", "BusOrange" };
+
+        /// <summary>One moving car (front +X), plain boxes: hundreds drive around at once.</summary>
+        public static void MovingCar(ToyParts p, Transform t, string body)
+        {
+            B(p, "Body", t, body, 0, 0.03f, 0, new Vector3(0.5f, 0.12f, 0.24f), 0f);
+            B(p, "Cabin", t, body, -0.04f, 0.15f, 0, new Vector3(0.28f, 0.1f, 0.22f), 0f);
+            B(p, "Glass", t, ToyPalette.Window, -0.04f, 0.17f, 0, new Vector3(0.29f, 0.06f, 0.23f), 0f, false);
+        }
+
+        public static readonly string[] ShirtColors = { "CarRed", "CarBlue", "FititoMint", "BusOrange", "CarCream" };
+
+        /// <summary>A walking neighbour (front +X): legs, shirt and head, a few boxes.</summary>
+        public static void Walker(ToyParts p, Transform t, string shirt)
+        {
+            B(p, "Legs", t, "Asphalt", 0, 0.0f, 0, new Vector3(0.06f, 0.09f, 0.08f), 0f, false);
+            B(p, "Shirt", t, shirt, 0, 0.09f, 0, new Vector3(0.07f, 0.1f, 0.1f), 0f, false);
+            B(p, "Head", t, "Skin", 0, 0.19f, 0, new Vector3(0.07f, 0.07f, 0.07f), 0f, false);
+        }
+
         /// <summary>Traffic: <c>v</c> = (direction 0 along x / 1 along z) | count (1..3) &lt;&lt; 1 | seed &lt;&lt; 3.</summary>
         static void CarsModel(ToyParts p, Transform t, int v)
         {

@@ -17,6 +17,9 @@ namespace ClassicCity.Skins.Classic
             ClassicUi.Button(parent, text, onClick, fontSize);
         protected override void SetSelected(Button b, bool selected) => ClassicUi.SetFace(b, selected ? ClassicUi.Selected : ClassicUi.Face);
 
+        protected override void PlaceOverlayChip(RectTransform chip) =>
+            chip.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-560, -200), new Vector2(560, -110));
+
         protected override void BuildLayout()
         {
             BuildTopBar();

@@ -47,6 +47,18 @@ namespace ClassicCity.Skins
         /// <summary>Color of a value field (budget rows).</summary>
         protected virtual Color FieldColor => new Color32(0xE8, 0xE8, 0xE8, 0xFF);
         protected virtual string PopulationText(int pop) => Texts.Thousands(pop) + " hab.";
+        /// <summary>Names of the six histories (residential, commercial, industrial, money, crime, pollution).</summary>
+        protected virtual string[] SeriesNames => new[] { "Residencial", "Comercial", "Industrial", "Plata", "Delito", "Contaminación" };
+        protected virtual Color32[] SeriesColors => new Color32[]
+        {
+            new Color32(0x00, 0xB0, 0x00, 0xFF), new Color32(0x00, 0x60, 0xFF, 0xFF), new Color32(0xE0, 0xC0, 0x00, 0xFF),
+            new Color32(0x00, 0xC0, 0xC0, 0xFF), new Color32(0xE0, 0x30, 0x30, 0xFF), new Color32(0xA0, 0x60, 0x20, 0xFF),
+        };
+        protected virtual Color32 ChartBackground => new Color32(0xF4, 0xF4, 0xF4, 0xFF);
+        protected virtual Color32 ChartGrid => new Color32(0xC8, 0xC8, 0xC8, 0xFF);
+        /// <summary>Where the "information map on" chip goes; by default centered under the top bar.</summary>
+        protected virtual void PlaceOverlayChip(RectTransform chip) =>
+            chip.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-520, -330), new Vector2(520, -230));
 
         public void Init(SimHost host, MapInput input, GameShell shell)
         {
@@ -66,11 +78,13 @@ namespace ClassicCity.Skins
             host.Events.Lost += OnLost;
             host.SpeedChanged += OnSpeed;
             host.CityReset += OnCityReset;
+            host.OverlayChanged += OnOverlay;
             input.ToolChanged += OnToolChanged;
             input.ToolApplied += OnToolApplied;
             OnCityReset();
             OnSpeed(host.SpeedIndex);
             OnToolChanged(input.Tool);
+            OnOverlay(host.Overlay);
         }
 
         public virtual void Detach()
@@ -85,6 +99,7 @@ namespace ClassicCity.Skins
             host.Events.Lost -= OnLost;
             host.SpeedChanged -= OnSpeed;
             host.CityReset -= OnCityReset;
+            host.OverlayChanged -= OnOverlay;
             input.ToolChanged -= OnToolChanged;
             input.ToolApplied -= OnToolApplied;
         }
@@ -224,8 +239,11 @@ namespace ClassicCity.Skins
 
         protected void ShowMenu()
         {
-            var body = OpenModal("Classic City", 900, 900);
+            var body = OpenModal("Classic City", 900, 1000);
             Button(body, "Seguir jugando", CloseModal).Height(96);
+            var info = HRow(body, 96);
+            Button(info.transform, "Gráficos", ShowGraphs);
+            Button(info.transform, "Mapas", ShowOverlays);
             Button(body, "Ciudad nueva", ShowNewCity).Height(96);
             Button(body, "Escenarios", ShowScenarios).Height(96);
             Button(body, "Ciudades de ejemplo", ShowBundledCities).Height(96);
@@ -409,7 +427,111 @@ namespace ClassicCity.Skins
                 string name = p < Texts.Problems.Length ? Texts.Problems[p] : "Otro";
                 Label(body, $"   {name}: {Sim.problemVotes[p]}%", 28).Height(50);
             }
-            Button(body, "Cerrar", CloseModal).Height(96);
+            var row = HRow(body, 96);
+            Button(row.transform, "Ver gráficos", ShowGraphs);
+            Button(row.transform, "Cerrar", CloseModal);
+        }
+
+        // Graphs ----------------------------------------------------------------
+
+        readonly bool[] seriesVisible = { true, true, true, true, true, true };
+        int graphScale = Micropolis.HISTORY_SCALE_SHORT;
+        Texture2D graphTex;
+
+        public void ShowGraphs()
+        {
+            var body = OpenModal("Cómo viene la ciudad", 1400, 960);
+            if (graphTex == null)
+                graphTex = new Texture2D(1300, 520, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var img = Rect("Chart", body).gameObject.AddComponent<RawImage>();
+            img.texture = graphTex;
+            img.Height(520);
+
+            var names = SeriesNames;
+            var colors = SeriesColors;
+            void Redraw() => HistoryChart.Draw(Sim, graphScale, seriesVisible, graphTex, ChartBackground, ChartGrid, colors);
+
+            for (int r = 0; r < 2; r++)
+            {
+                var row = HRow(body, 90);
+                for (int k = 0; k < 3; k++)
+                {
+                    int t = r * 3 + k;
+                    Button b = null;
+                    string Caption() => $"<color=#{ColorUtility.ToHtmlStringRGB(colors[t])}>{(seriesVisible[t] ? "■" : "□")}</color> {names[t]}";
+                    b = Button(row.transform, "", () =>
+                    {
+                        seriesVisible[t] = !seriesVisible[t];
+                        b.GetComponentInChildren<Text>().text = Caption();
+                        Redraw();
+                    }, 28);
+                    var label = b.GetComponentInChildren<Text>();
+                    label.supportRichText = true;
+                    label.text = Caption();
+                }
+            }
+            var bottom = HRow(body, 96);
+            Button period = null;
+            string PeriodText() => graphScale == Micropolis.HISTORY_SCALE_SHORT ? "Últimos 10 años" : "Últimos 120 años";
+            period = Button(bottom.transform, PeriodText(), () =>
+            {
+                graphScale = graphScale == Micropolis.HISTORY_SCALE_SHORT ? Micropolis.HISTORY_SCALE_LONG : Micropolis.HISTORY_SCALE_SHORT;
+                period.GetComponentInChildren<Text>().text = PeriodText();
+                Redraw();
+            });
+            Button(bottom.transform, "Cerrar", CloseModal);
+            Redraw();
+        }
+
+        // Information maps ---------------------------------------------------------
+
+        RectTransform overlayChip;
+        Text overlayChipText;
+
+        public void ShowOverlays()
+        {
+            var body = OpenModal("Mapas de la ciudad", 1000, 760);
+            var kinds = MapOverlays.All;
+            for (int i = 0; i < kinds.Length; i += 3)
+            {
+                var row = HRow(body, 110);
+                for (int k = i; k < Mathf.Min(i + 3, kinds.Length); k++)
+                {
+                    var kind = kinds[k];
+                    var b = Button(row.transform, MapOverlays.Name(kind), () => { host.SetOverlay(kind); CloseModal(); }, 28);
+                    if (host.Overlay == kind) SetSelected(b, true);
+                }
+            }
+            var last = HRow(body, 110);
+            Button(last.transform, "Sin mapa", () => { host.SetOverlay(OverlayKind.None); CloseModal(); }, 28);
+            Button(last.transform, "Cerrar", CloseModal, 28);
+        }
+
+        void OnOverlay(OverlayKind kind)
+        {
+            if (kind == OverlayKind.None)
+            {
+                if (overlayChip != null) overlayChip.gameObject.SetActive(false);
+                return;
+            }
+            if (overlayChip == null)
+            {
+                overlayChip = Panel("OverlayChip", canvasRoot);
+                PlaceOverlayChip(overlayChip);
+                var face = FaceOf(overlayChip);
+                var row = face.gameObject.AddComponent<HorizontalLayoutGroup>();
+                row.padding = new RectOffset(16, 8, 6, 6);
+                row.spacing = 8;
+                row.childControlWidth = row.childControlHeight = true;
+                row.childForceExpandWidth = false;
+                row.childForceExpandHeight = true;
+                overlayChipText = Label(face, "", 26);
+                overlayChipText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+                Button(face, "Cambiar", ShowOverlays, 26).Width(170);
+                Button(face, "Quitar", () => host.SetOverlay(OverlayKind.None), 26).Width(150);
+            }
+            overlayChip.gameObject.SetActive(true);
+            overlayChipText.text = "Mapa: " + MapOverlays.Name(kind) + "   ·   " + MapOverlays.Legend(kind);
         }
 
         // Query -----------------------------------------------------------------

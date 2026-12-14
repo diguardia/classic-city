@@ -68,6 +68,14 @@ namespace ClassicCity.Skins.Toy
         protected override Color FieldColor => UIStyle.CreamDark;
 
         protected override string PopulationText(int pop) => Texts.Thousands(pop) + " vecinos";
+        protected override string[] SeriesNames => new[] { "Casas", "Negocios", "Fábricas", "Plata", "Delito", "Contaminación" };
+        protected override Color32[] SeriesColors => new Color32[]
+        {
+            new Color32(0x6C, 0xC0, 0x5A, 0xFF), new Color32(0x5B, 0x9B, 0xE0, 0xFF), new Color32(0xE8, 0xB0, 0x3C, 0xFF),
+            new Color32(0x3E, 0xB8, 0xA8, 0xFF), new Color32(0xE0, 0x5A, 0x4E, 0xFF), new Color32(0x9A, 0x74, 0x5A, 0xFF),
+        };
+        protected override Color32 ChartBackground => new Color32(0xFF, 0xFB, 0xF2, 0xFF);
+        protected override Color32 ChartGrid => new Color32(0xEA, 0xDF, 0xCC, 0xFF);
 
         static void AddLayoutElement(RectTransform rt)
         {
