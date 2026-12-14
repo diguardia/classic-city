@@ -26,6 +26,7 @@ namespace ClassicCity.Skins.Classic
         readonly Button[] speedButtons = new Button[SimHost.SpeedNames.Length];
         RectTransform resBar, comBar, indBar;
         RectTransform canvasRoot, modalLayer;
+        CanvasScaler scaler;
         int lastMessageX = -1, lastMessageY = -1;
         float messageTime;
 
@@ -80,7 +81,7 @@ namespace ClassicCity.Skins.Classic
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
-            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 1f;
@@ -103,18 +104,18 @@ namespace ClassicCity.Skins.Classic
             h.childForceExpandWidth = false;
             h.childForceExpandHeight = true;
 
-            Button(row, "Menú", ShowMenu).Width(150);
-            cityText = SunkenText(row, 280);
-            dateText = SunkenText(row, 190);
-            fundsText = SunkenText(row, 260);
-            popText = SunkenText(row, 300);
+            Button(row, "Menú", ShowMenu).Width(130);
+            cityText = SunkenText(row, 230);
+            dateText = SunkenText(row, 170);
+            fundsText = SunkenText(row, 220);
+            popText = SunkenText(row, 210);
             for (int i = 0; i < speedButtons.Length; i++)
             {
                 int idx = i;
-                speedButtons[i] = Button(row, SpeedGlyph(i), () => host.SetSpeed(idx), 34).Width(96);
+                speedButtons[i] = Button(row, SpeedGlyph(i), () => host.SetSpeed(idx), 30).Width(92);
             }
-            Button(row, "Presupuesto", ShowBudget, 26).Width(190);
-            Button(row, "Evaluación", ShowEvaluation, 26).Width(180);
+            Button(row, "$", ShowBudget, 34).Width(96);
+            Button(row, "Evaluar", ShowEvaluation, 26).Width(130);
         }
 
         static string SpeedGlyph(int i) => i switch { 0 => "II", 1 => ">", 2 => ">>", 3 => ">>>", _ => ">>>>" };
@@ -215,7 +216,9 @@ namespace ClassicCity.Skins.Classic
         void Update()
         {
             if (host == null || Sim == null) return;
-            popText.text = "Habitantes: " + Texts.Thousands(Sim.cityPop);
+            // Wide phones scale by height; 4:3 tablets by width so the top bar always fits 1920 units.
+            scaler.matchWidthOrHeight = Screen.height > 0 && (float)Screen.width / Screen.height < 1.7f ? 0f : 1f;
+            popText.text = Texts.Thousands(Sim.cityPop) + " hab.";
             if (Time.unscaledTime - messageTime > 12f && messageText.text.Length > 0 && input.Tool == null)
                 messageText.text = "";
         }
@@ -409,21 +412,32 @@ namespace ClassicCity.Skins.Classic
 
         // Budget ---------------------------------------------------------------
 
+        // doBudgetFromMenu() always calls back showBudgetAndWait(); this guard stops that from reopening the window.
+        bool inBudgetCall;
+
+        void RecomputeBudget()
+        {
+            inBudgetCall = true;
+            try { Sim.doBudgetFromMenu(); }
+            finally { inBudgetCall = false; }
+        }
+
         void OnBudgetNeeded()
         {
+            if (inBudgetCall) return;
             PauseForModal();
             ShowBudget();
         }
 
         void ShowBudget()
         {
-            Sim.doBudgetFromMenu();
+            RecomputeBudget();
             var body = OpenModal("Presupuesto anual", 1100, 820);
             Text summary = Label(body, "", 28).Height(120);
             Text tax = null, roads = null, fire = null, police = null;
             void Refresh()
             {
-                Sim.doBudgetFromMenu();
+                RecomputeBudget();
                 Sim.updateFundEffects();
                 tax.text = $"Impuestos: {Sim.cityTax}%   (recaudación: {Texts.Money(Sim.taxFund)})";
                 roads.text = $"Calles: {Mathf.RoundToInt(Sim.roadPercent * 100)}%  {Texts.Money(Sim.roadValue)} de {Texts.Money(Sim.roadFund)}";

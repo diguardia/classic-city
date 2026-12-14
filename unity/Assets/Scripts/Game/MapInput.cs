@@ -44,12 +44,19 @@ namespace ClassicCity.Game
         float lastPinch;
         Vector2 lastMid;
 
-        void Awake()
+        void Awake() => ResetToTopDown();
+
+        /// <summary>Restores the top-down camera behaviour (each skin calls this or installs its own).</summary>
+        public void ResetToTopDown()
         {
             CellPicker = TopDownCell;
             Panner = TopDownPan;
             Zoomer = TopDownZoom;
+            CenterHandler = null;
         }
+
+        /// <summary>Optional custom "look at cell" for 3D skins.</summary>
+        public Action<int, int> CenterHandler;
 
         public void SelectTool(ToolInfo tool)
         {
@@ -60,6 +67,7 @@ namespace ClassicCity.Game
 
         public void CenterOn(int x, int y)
         {
+            if (CenterHandler != null) { CenterHandler(x, y); return; }
             cam.transform.position = new Vector3(x + 0.5f, -y - 0.5f, cam.transform.position.z);
             ClampCamera();
         }

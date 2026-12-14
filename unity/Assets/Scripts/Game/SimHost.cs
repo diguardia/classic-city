@@ -122,6 +122,9 @@ namespace ClassicCity.Game
             CityReset?.Invoke();
         }
 
+        /// <summary>Tells freshly mounted views to read the whole city again (after a skin switch).</summary>
+        public void CityResetForViews() => CityReset?.Invoke();
+
         // ------------------------------------------------------------ saving
 
         public bool HasSave => File.Exists(SavePath);
