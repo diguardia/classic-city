@@ -13,7 +13,7 @@ Port a Unity (Android) del simulador de ciudades Micropolis (GPL‑3), la versi�
 ## Cómo se trabaja
 
 - Abrir `unity/` con Unity 6000.5.6f1. Si es la primera vez: menú **Classic City → Configurar proyecto**.
-- Escena `Assets/Scenes/Game.unity`. El aspecto se cambia desde **Menú → Cambiar aspecto**.
+- Escena `Assets/Scenes/Game.unity`. Arranca con el aspecto de la casa ("Juguete"); se cambia desde **Menú → Cambiar aspecto** y la elección queda guardada.
 - Golden tests del motor (sin Unity): `dotnet run --project tools/GoldenRunner` (regenerar los datos:
   `node tools/golden/gen.mjs`, ver `tools/golden/README.md`).
 - Pruebas de juego y capturas: Test Runner → PlayMode (las capturas quedan en `docs/images`).

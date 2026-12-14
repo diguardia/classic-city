@@ -23,12 +23,15 @@ namespace ClassicCity.Tests
         IEnumerator LoadGame()
         {
             if (File.Exists(SimHost.SavePath)) File.Delete(SimHost.SavePath);
+            PlayerPrefs.DeleteKey("skin"); // as on a fresh install
             Debug.Log("[Smoke] loading scene");
             SceneManager.LoadScene("Game");
             yield return null;
             yield return null;
             shell = Object.FindAnyObjectByType<GameShell>();
             Assert.IsNotNull(shell, "GameShell not found in scene");
+            Assert.AreEqual("Juguete", shell.SkinName, "a fresh install starts with the house look");
+            shell.UseSkin("Clásico"); // each test picks its look explicitly
             Debug.Log("[Smoke] scene ready");
         }
 
@@ -112,8 +115,7 @@ namespace ClassicCity.Tests
             yield return LoadGame();
             var host = shell.Host;
             Directory.CreateDirectory(ImagesDir);
-            if (shell.NextSkinName == "Juguete") shell.NextSkin();
-            Assert.AreEqual("Clásico", shell.NextSkinName, "house skin mounted");
+            shell.UseSkin("Juguete");
 
             host.LoadBundledCity("haight", "Haight");
             host.SetSpeed(4);
@@ -144,7 +146,7 @@ namespace ClassicCity.Tests
             yield return Capture("toy-new.png");
             Debug.Log("[Smoke] " + ClassicCity.Skins.Toy.ToyMapView.LastStats);
 
-            shell.NextSkin(); // back to the classic look for the other tests
+            shell.UseSkin("Clásico");
         }
 
         IEnumerator Capture(string file)

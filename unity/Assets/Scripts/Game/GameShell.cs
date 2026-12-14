@@ -18,6 +18,7 @@ namespace ClassicCity.Game
     public sealed class GameShell : MonoBehaviour
     {
         const string SkinPref = "skin";
+        const int DefaultSkin = 1; // "Juguete", the house look; "Clásico" is one tap away in the menu
 
         public SimHost Host { get; private set; }
         public MapInput Input { get; private set; }
@@ -71,12 +72,13 @@ namespace ClassicCity.Game
         void Start()
         {
             Debug.Log("[ClassicCity] Start");
-            Mount(Mathf.Clamp(PlayerPrefs.GetInt(SkinPref, 0), 0, skinFactories.Count - 1));
+            Mount(Mathf.Clamp(PlayerPrefs.GetInt(SkinPref, DefaultSkin), 0, skinFactories.Count - 1));
             if (!Host.LoadSave())
                 Host.NewCity(UnityEngine.Random.Range(1, int.MaxValue), GameLevel.LEVEL_EASY, "Nueva ciudad");
             Debug.Log("[ClassicCity] city ready");
         }
 
+        public string SkinName => skinNames[skinIndex];
         public string NextSkinName => skinNames[(skinIndex + 1) % skinNames.Count];
 
         public void NextSkin()
@@ -84,6 +86,16 @@ namespace ClassicCity.Game
             int next = (skinIndex + 1) % skinFactories.Count;
             PlayerPrefs.SetInt(SkinPref, next);
             Mount(next);
+            Host.CityResetForViews();
+        }
+
+        /// <summary>Mounts a skin by its display name without saving the choice (for tests and tools).</summary>
+        public void UseSkin(string name)
+        {
+            int index = skinNames.IndexOf(name);
+            if (index < 0) throw new ArgumentException("No skin named " + name);
+            if (index == skinIndex) return;
+            Mount(index);
             Host.CityResetForViews();
         }
 
