@@ -1,0 +1,14 @@
+{
+  "name": "com.loscocos.juguetes",
+  "version": "0.3.2",
+  "displayName": "Juguetes (kit de la casa)",
+  "description": "Paleta, piezas de juguete, árboles, autos y UI compartidos por todos los juegos de la casa (Los Cocos Tycoon, Pickup and Delivery, ...). Arte por código: nada de modelos importados.",
+  "unity": "6000.5",
+  "dependencies": {
+    "com.unity.ugui": "2.5.0"
+  },
+  "author": {
+    "name": "Los Cocos"
+  },
+  "license": "MIT"
+}

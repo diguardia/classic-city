@@ -88,6 +88,8 @@ namespace ClassicCity.Game
         public void NewCity(int seed, GameLevel level, string name)
         {
             Sim.generateMap(seed);
+            // The engine keeps the previous city's population until the next census: a new city starts empty.
+            Sim.cityPop = 0;
             Sim.setGameLevelFunds(level);
             Sim.setCityName(name);
             AfterStart(name);

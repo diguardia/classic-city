@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ClassicCity.Skins;
 using ClassicCity.Skins.Classic;
+using ClassicCity.Skins.Toy;
 using ClassicCity.Sim;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -54,6 +55,7 @@ namespace ClassicCity.Game
             Input.cam = Cam;
 
             Register("Clásico", () => new ClassicSkin(this));
+            Register("Juguete", () => new ToySkin(this));
             RegisterExtraSkins?.Invoke(this);
         }
 

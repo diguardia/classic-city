@@ -29,6 +29,7 @@ namespace ClassicCity.EditorTools
             Pipeline();
             Player();
             TileMaterial();
+            ToyMaterials();
             Scene();
             AssetDatabase.SaveAssets();
             Debug.Log("[ClassicCity] Proyecto configurado.");
@@ -51,7 +52,9 @@ namespace ClassicCity.EditorTools
             }
             asset.msaaSampleCount = 1;
             asset.supportsHDR = false;
-            asset.shadowDistance = 60f;
+            asset.shadowDistance = 80f;
+            asset.shadowCascadeCount = 1;
+            asset.mainLightShadowmapResolution = 2048;
             EditorUtility.SetDirty(asset);
             GraphicsSettings.defaultRenderPipeline = asset;
 
@@ -105,6 +108,46 @@ namespace ClassicCity.EditorTools
             mat.mainTexture = tex;
             mat.SetColor("_BaseColor", Color.white);
             EditorUtility.SetDirty(mat);
+        }
+
+        /// <summary>
+        /// Materials of the house skin kept in Resources: the tool preview (transparent) and one Simple Lit material
+        /// with and without emission, so the shaders the kit creates at runtime are in the Android build.
+        /// </summary>
+        static void ToyMaterials()
+        {
+            Directory.CreateDirectory("Assets/Resources/Toy");
+            var preview = LoadOrCreate("Assets/Resources/Toy/Preview.mat", "Universal Render Pipeline/Unlit");
+            preview.SetFloat("_Surface", 1f);
+            preview.SetFloat("_Blend", 0f);
+            preview.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            preview.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            preview.SetFloat("_ZWrite", 0f);
+            preview.SetOverrideTag("RenderType", "Transparent");
+            preview.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            preview.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            preview.SetColor("_BaseColor", new Color(1f, 0.86f, 0.35f, 0.45f));
+            EditorUtility.SetDirty(preview);
+
+            var lit = LoadOrCreate("Assets/Resources/Toy/SimpleLitRef.mat", "Universal Render Pipeline/Simple Lit");
+            EditorUtility.SetDirty(lit);
+            var glow = LoadOrCreate("Assets/Resources/Toy/SimpleLitEmissionRef.mat", "Universal Render Pipeline/Simple Lit");
+            glow.EnableKeyword("_EMISSION");
+            glow.SetColor("_EmissionColor", Color.white);
+            glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(glow);
+        }
+
+        static Material LoadOrCreate(string path, string shader)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find(shader));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = Shader.Find(shader);
+            return mat;
         }
 
         static void Scene()

@@ -22,3 +22,4 @@ obj/
 node_modules/
 /Builds/
 /unity/Assets/InitTestScene*
+/unity/.utmp/

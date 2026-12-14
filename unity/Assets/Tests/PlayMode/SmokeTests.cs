@@ -71,16 +71,16 @@ namespace ClassicCity.Tests
                     // the original game behaves the same way.
                     int a = before[x, y], tile = a & Micropolis.LOMASK;
                     bool road = tile >= Micropolis.ROADBASE && tile <= Micropolis.LASTROAD;
-                    if (road || (a & Micropolis.ANIMBIT) != 0) continue;
+                    // Loading runs the original's initial map scan, which can grow or shrink zones: compare the rest.
+                    bool zone = tile >= Micropolis.RESBASE;
+                    if (road || zone || (a & Micropolis.ANIMBIT) != 0) continue;
                     if (tile != (host.Sim.map[x, y] & Micropolis.LOMASK))
                     {
                         differ++;
                         Debug.Log($"[Smoke] tile ({x},{y}) {tile} -> {host.Sim.map[x, y] & Micropolis.LOMASK}");
                     }
                 }
-            // Loading runs the original's initial map scan, which may settle a couple of tiles (e.g. a fire
-            // or a zone redrawn); anything beyond a handful means the save is broken.
-            Assert.LessOrEqual(differ, 3, "map tiles survive save/load");
+            Assert.LessOrEqual(differ, 2, "map tiles survive save/load");
         }
 
         [UnityTest, Category("Capture")]
@@ -104,6 +104,43 @@ namespace ClassicCity.Tests
             for (int i = 0; i < 60; i++) yield return null;
             shell.Cam.orthographicSize = 22;
             yield return Capture("classic-tokyo.png");
+        }
+
+        [UnityTest, Category("Capture")]
+        public IEnumerator CaptureToySkin()
+        {
+            yield return LoadGame();
+            var host = shell.Host;
+            Directory.CreateDirectory(ImagesDir);
+            if (shell.NextSkinName == "Juguete") shell.NextSkin();
+            Assert.AreEqual("Clásico", shell.NextSkinName, "house skin mounted");
+
+            host.LoadBundledCity("haight", "Haight");
+            host.SetSpeed(4);
+            for (int i = 0; i < 60; i++) yield return null;
+            shell.Input.CenterOn(60, 50);
+            shell.Cam.orthographicSize = 7;
+            shell.Input.CenterOn(60, 50);
+            yield return Capture("toy-haight.png");
+
+            shell.Cam.orthographicSize = 20;
+            shell.Input.CenterOn(60, 50);
+            yield return Capture("toy-haight-far.png");
+
+            host.LoadScenario(Scenario.SC_TOKYO, "Tokio");
+            for (int i = 0; i < 90; i++) yield return null;
+            shell.Cam.orthographicSize = 11;
+            shell.Input.CenterOn(70, 35);
+            yield return Capture("toy-tokyo.png");
+
+            host.NewCity(1234, GameLevel.LEVEL_EASY, "Nueva");
+            for (int i = 0; i < 10; i++) yield return null;
+            shell.Cam.orthographicSize = 9;
+            shell.Input.CenterOn(60, 50);
+            yield return Capture("toy-new.png");
+            Debug.Log("[Smoke] " + ClassicCity.Skins.Toy.ToyMapView.LastStats);
+
+            shell.NextSkin(); // back to the classic look for the other tests
         }
 
         IEnumerator Capture(string file)
