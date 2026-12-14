@@ -25,6 +25,7 @@ The game speaks English and Spanish. It starts in the phone's language; change i
 - Engine golden tests (no Unity needed): `dotnet run --project tools/GoldenRunner` (to regenerate the data:
   `node tools/golden/gen.mjs`, see `tools/golden/README.md`).
 - Gameplay tests and screenshots: Test Runner → PlayMode (screenshots are written to `docs/images`).
+- Google Play release (build, sign, upload, store listing in one command): `tools\play\publish.ps1 -VersionName X.Y.Z`, see [docs/PLAY_STORE.md](docs/PLAY_STORE.md) (in Spanish). Privacy policy: [PRIVACY.md](PRIVACY.md).
 - Test APK: `Unity.exe -batchmode -quit -projectPath unity -buildTarget Android -executeMethod ClassicCity.EditorTools.BuildScript.BuildAndroidDev`
   → `Builds/Android/ClassicCity-dev.apk`. That build has helpers for measuring without touching the phone
   (nothing is saved meanwhile): `adb shell am start -n com.loscocos.classiccity/com.unity3d.player.UnityPlayerGameActivity -e city haight -e zoom 7 -e speed 3`,

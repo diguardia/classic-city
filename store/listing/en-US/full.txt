@@ -1,0 +1,14 @@
+Found a city and make it grow: residential, commercial and industrial zones, roads, railways, power plants, fire and police stations, seaports, airports and stadiums. People move in when there are jobs, power and transport, and move out when traffic, pollution or crime get bad.
+
+Classic City is the 1989 city simulation engine, released as free software, brought to your phone with its rules unchanged.
+
+• Two looks: the original one, and a clay-toy one with little cars and people moving around town.
+• Classic scenarios with disasters and goals: floods, fires, earthquakes and monsters.
+• Information maps: traffic, pollution, crime, land value, fire and police coverage.
+• City history graphs, budget and taxes, and what the citizens think.
+• Sample cities to explore and change.
+• In English and Spanish.
+
+No ads, no in-app purchases and no Internet connection needed. Your city is saved on the phone.
+
+Free software (GPL-3): the complete source code is at https://github.com/diguardia/classic-city

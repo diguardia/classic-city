@@ -4,6 +4,7 @@
     "references": [
         "ClassicCity.Sim",
         "ClassicCity.Game",
+        "LosCocos.Juguetes",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
     ],

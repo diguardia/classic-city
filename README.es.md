@@ -24,6 +24,7 @@ Port a Unity (Android) del simulador de ciudades Micropolis (GPL‑3), la versi�
 - Golden tests del motor (sin Unity): `dotnet run --project tools/GoldenRunner` (regenerar los datos:
   `node tools/golden/gen.mjs`, ver `tools/golden/README.md`).
 - Pruebas de juego y capturas: Test Runner → PlayMode (las capturas quedan en `docs/images`).
+- Versión para Google Play (compila, firma, sube y actualiza la ficha con un comando): `tools\play\publish.ps1 -VersionName X.Y.Z`, ver [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Política de privacidad: [PRIVACY.md](PRIVACY.md).
 - APK de prueba: `Unity.exe -batchmode -quit -projectPath unity -buildTarget Android -executeMethod ClassicCity.EditorTools.BuildScript.BuildAndroidDev`
   → `Builds/Android/ClassicCity-dev.apk`. Ese APK de prueba trae ayudas para medir sin tocar el teléfono
   (no se guarda nada mientras tanto): `adb shell am start -n com.loscocos.classiccity/com.unity3d.player.UnityPlayerGameActivity -e city haight -e zoom 7 -e speed 3`

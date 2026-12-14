@@ -1,0 +1,14 @@
+Fundá una ciudad y hacela crecer: zonas residenciales, comerciales e industriales, calles, trenes, usinas, bomberos, policía, puertos, aeropuertos y estadios. Los vecinos llegan si hay trabajo, luz y transporte; se van si hay tránsito, contaminación o crimen.
+
+Classic City es el motor de simulación de ciudades de 1989, liberado como software libre, llevado al teléfono sin cambiar sus reglas.
+
+• Dos aspectos: el original y uno de juguetes de arcilla con autitos y vecinos que se mueven por la ciudad.
+• Escenarios clásicos con desastres y metas: inundaciones, incendios, terremotos y monstruos.
+• Mapas de información: tránsito, contaminación, crimen, valor del terreno, cobertura de bomberos y policía.
+• Gráficos de la historia de la ciudad, presupuesto e impuestos, y la opinión de los vecinos.
+• Ciudades de ejemplo para explorar y modificar.
+• En español y en inglés.
+
+Sin anuncios, sin compras dentro de la app y sin conexión a Internet. La partida se guarda en el teléfono.
+
+Es software libre (GPL-3): el código fuente completo está en https://github.com/diguardia/classic-city

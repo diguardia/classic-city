@@ -1,0 +1,1 @@
+El simulador de ciudades clásico, libre y con un look de juguete de arcilla.

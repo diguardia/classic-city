@@ -1,0 +1,1 @@
+Primera versión de Classic City: el simulador de ciudades clásico, con su aspecto original y uno de juguetes de arcilla, en español y en inglés.
